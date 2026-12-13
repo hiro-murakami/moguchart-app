@@ -923,10 +923,10 @@
           "id": 1101,
           "rowId": 11,
           "name": "MULTI 16",
-          "start": "1982-11-01T00:00:00",
+          "start": "1982-04-01T00:00:00",
           "end": "1985-12-01T00:00:00",
           "attribute": {
-            "description": "1982年11月発売。8088搭載。PC-9801とほぼ同時期に登場した三菱の16bitパソコン。MS-DOS対応だがPC-98との互換性はなし。",
+            "description": "1982年4月出荷開始（1981年12月発表）。8088搭載の業務用16bitパソコン。標準OSはCP/M-86（のちにMS-DOS対応）で、PC-98との互換性はなし。",
             "colorPalette": {
               "name": "Mitsubishi Orange",
               "color": "#000000",
