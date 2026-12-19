@@ -8,7 +8,6 @@
     "sourceMap": true,
     "types": ["node"],
 
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
       // @functions/types/* で functions/src/types/* を参照できるようにする
