@@ -50,3 +50,6 @@ override.tf.json
 # Promo video workspace
 promo-video/
 
+# Browser debug profile
+.chrome-debug-profile/
+
