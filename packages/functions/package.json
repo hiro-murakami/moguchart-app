@@ -39,10 +39,10 @@
     "@types/adm-zip": "^0.5.7",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
-    "@types/lodash": "^4.17.23",
+    "@types/lodash": "^4.17.28",
     "@types/node": "^24.0.0",
     "dotenv-cli": "^11.0.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.2.0",
     "prisma": "^7.4.2",
     "ts-node": "^10.9.2",
     "typescript": "~5.9.2"
