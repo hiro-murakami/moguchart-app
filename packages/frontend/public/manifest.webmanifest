@@ -1,0 +1,22 @@
+{
+  "name": "MoguChart｜エンジニア・PMのための爆速Webガントチャート",
+  "short_name": "MoguChart",
+  "description": "Excel方眼紙を卒業する、エンジニア・PM向けの無料Webガントチャート・WBS工程表ツール。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3F51B5",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

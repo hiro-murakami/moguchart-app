@@ -1,19 +1,98 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
 
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoguChart｜エンジニア・PMのための爆速Webガントチャート・WBS工程表</title>
+  <meta
+    name="description"
+    content="Excel方眼紙を卒業する、エンジニア・PM向けの無料Webガントチャートツール。WBS階層・サマリータスク・依存関係（FS/SS/FF/SF）・クリティカルパス・リアルタイム共同編集・Excel/スプレッドシート双方向コピペ・タイムライン付きExcel/PDF出力・REST APIに対応。"
+  />
+  <meta
+    name="keywords"
+    content="ガントチャート,WBS,工程表,スケジュール管理,プロジェクト管理,無料,Webツール,Excel出力,スプレッドシート連携,クリティカルパス,REST API,MoguChart"
+  />
+  <meta name="theme-color" content="#3F51B5" />
+  <link rel="canonical" href="https://moguchart.jp/" />
+
+  <!-- Icons & Web App Manifest -->
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoguChart</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+
+  <!-- Open Graph (OGP) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MoguChart" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta property="og:url" content="https://moguchart.jp/" />
+  <meta property="og:title" content="MoguChart｜エンジニア・PMのための爆速Webガントチャート" />
+  <meta
+    property="og:description"
+    content="Excel方眼紙を卒業する、ブラウザ完結のWebガントチャート。WBS階層・依存関係・進捗管理・リアルタイム共同編集・Excel/スプレッドシート双方向連携・REST APIに対応。"
+  />
+  <meta property="og:image" content="https://moguchart.jp/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MoguChart - エンジニア・PMのための爆速Webガントチャート" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MoguChart｜エンジニア・PMのための爆速Webガントチャート" />
+  <meta
+    name="twitter:description"
+    content="Excel方眼紙を卒業する、ブラウザ完結のWebガントチャート。WBS階層・依存関係・進捗管理・Excel/スプシ双方向連携・REST APIに対応。"
+  />
+  <meta name="twitter:image" content="https://moguchart.jp/og-image.png" />
+  <meta name="twitter:image:alt" content="MoguChart - エンジニア・PMのための爆速Webガントチャート" />
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "MoguChart",
+      "url": "https://moguchart.jp/",
+      "image": "https://moguchart.jp/og-image.png",
+      "applicationCategory": "BusinessApplication",
+      "applicationSubCategory": "ProjectManagementApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "ja",
+      "description": "エンジニア・PMのための高速Webガントチャート・WBS工程表ツール。仮想スクロールによる軽快な操作性、WBS階層、依存関係・自動スケジューリング、ベースライン比較、リアルタイム共同編集、Excel/Googleスプレッドシート双方向連携、タイムライン付きExcel/PNG/PDF出力、REST APIに対応。",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "JPY"
+      },
+      "featureList": [
+        "高速仮想スクロールによるWebガントチャート",
+        "WBS階層ツリーとサマリータスク自動集計",
+        "依存関係（FS/SS/FF/SF）・自動スケジューリング・クリティカルパス",
+        "ベースライン比較（スナップショット差分可視化）",
+        "Excel / Googleスプレッドシートとの双方向TSVコピペ連携",
+        "タイムライン付きExcel・PNG・PDFエクスポート",
+        "リアルタイム共同編集とログイン不要の一般公開URL",
+        "OpenAPI 3.1準拠のREST API・GAS連携"
+      ]
+    }
+  </script>
 </head>
 
 <body>
   <div id="app"></div>
+  <noscript>
+    <main style="max-width: 720px; margin: 40px auto; padding: 0 20px; font-family: sans-serif; line-height: 1.7;">
+      <h1>MoguChart｜エンジニア・PMのための爆速Webガントチャート</h1>
+      <p>
+        MoguChartは、Excel方眼紙を卒業するためのブラウザ完結型ガントチャート・WBS工程表ツールです。
+        WBS階層、依存関係（FS/SS/FF/SF）、クリティカルパス、リアルタイム共同編集、Excel/Googleスプレッドシートとの双方向連携、REST APIに対応しています。
+      </p>
+      <p>MoguChartをご利用いただくには、ブラウザのJavaScriptを有効にしてください。</p>
+    </main>
+  </noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 

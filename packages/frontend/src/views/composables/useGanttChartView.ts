@@ -537,10 +537,11 @@ export const useGanttChartView = () => {
   }
 
   // プロジェクトの変更に応じてブラウザのタブタイトルと期間を更新
+  const DEFAULT_DOCUMENT_TITLE = 'MoguChart｜エンジニア・PMのための爆速Webガントチャート・WBS工程表'
   watch(
     currentProject,
     (project) => {
-      document.title = project?.name ? `MoguChart - ${project.name}` : 'MoguChart'
+      document.title = project?.name ? `${project.name} - MoguChart` : DEFAULT_DOCUMENT_TITLE
       if (project && !isSnapshotMode.value) {
         chartStartStr.value = project.start
         chartEndStr.value = project.end
