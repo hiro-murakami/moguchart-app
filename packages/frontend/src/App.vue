@@ -8,6 +8,8 @@ import { useRoute, useRouter } from 'vue-router'
 import headerImage from '@/assets/header2.png'
 import { VERSION } from '@functions/types/shared'
 import AppUserMenu from '@/components/AppUserMenu.vue'
+import PublicCreateButton from '@/components/PublicCreateButton.vue'
+import PublicPromoBadge from '@/components/PublicPromoBadge.vue'
 import { fetchPublicProject } from '@/modules/publicApi'
 
 const { isLoading } = provideLoading()
@@ -151,6 +153,10 @@ const shouldShowLoginPrompt = computed(() => {
           tooltip="操作マニュアル"
           @click="showManual = !showManual"
         />
+        <PublicCreateButton
+          v-if="isPublicViewMode && !firebaseUser"
+          @navigate-to-top="returnToSplash"
+        />
         <v-btn v-if="!firebaseUser" size="small" class="mr-2" @click="userStore.signIn"> Login </v-btn>
         <AppUserMenu
           v-else
@@ -167,6 +173,8 @@ const shouldShowLoginPrompt = computed(() => {
         <ReleaseNotesDialog v-model="showReleaseNotes" />
         <ApiKeyManageDialog v-model="showApiKeyManage" />
       </v-main>
+
+      <PublicPromoBadge :visible="isPublicViewMode" @navigate-to-top="returnToSplash" />
 
       <v-overlay v-model="isLoading" class="align-center justify-center" persistent>
         <v-progress-circular indeterminate size="64" />

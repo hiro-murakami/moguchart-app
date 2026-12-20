@@ -45,6 +45,8 @@ declare module 'vue' {
     ProjectListDialog: typeof import('./src/components/ProjectListDialog.vue')['default']
     ProjectMembersTable: typeof import('./src/components/ProjectMembersTable.vue')['default']
     PromptDialog: typeof import('./src/components/common/PromptDialog.vue')['default']
+    PublicCreateButton: typeof import('./src/components/PublicCreateButton.vue')['default']
+    PublicPromoBadge: typeof import('./src/components/PublicPromoBadge.vue')['default']
     ReleaseNotesDialog: typeof import('./src/components/ReleaseNotesDialog.vue')['default']
     RoleChip: typeof import('./src/components/RoleChip.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
