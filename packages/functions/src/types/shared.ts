@@ -196,6 +196,48 @@ export type ProjectSettings = {
 /** タスクバーのタスク名ラベル表示位置 */
 export type BarLabelPosition = 'inside' | 'auto' | 'right'
 
+/** プロジェクトごとのデフォルト表示設定 */
+export type ProjectDefaultDisplaySettings = {
+  /** 非表示行を表示するかどうか */
+  showHiddenRows?: boolean
+  /** 現在時刻線の表示可否フラグ */
+  showCurrentTimeLine?: boolean
+  /** カレンダーヘッダーに四半期（Q1〜Q4）を表示するかどうか */
+  showQuarters?: boolean
+  /** サマリータスク（自動集計バー）を表示するかどうか */
+  showSummaryTasks?: boolean
+  /** デッドライン（期限マーカー）を表示するかどうか */
+  showDeadlines?: boolean
+  /** クリティカルパスを表示するかどうか */
+  showCriticalPath?: boolean
+  /** ミニマップ（全体鳥瞰）を表示するかどうか */
+  showMinimap?: boolean
+  /** ミニマップの不透明度 (0.2 〜 1.0) */
+  minimapOpacity?: number
+  /** マルチカラムグリッドを表示するかどうか */
+  gridEnabled?: boolean
+  /** マルチカラムグリッドのインライン編集を有効にするかどうか */
+  gridEditable?: boolean
+  /** マルチカラムグリッドの集計フッター行を表示するかどうか */
+  gridShowFooter?: boolean
+  /** マルチカラムグリッドで表示するカラムIDの配列 */
+  gridColumns?: string[]
+  /** 表示倍率 (%) */
+  zoomPercent?: number
+  /** 基準カレンダー幅（1日あたりのpx数）: 日単位表示時に使用 */
+  basePxPerDay?: number
+  /** 基準カレンダー幅（1月あたりのpx数）: 月単位表示時に使用 */
+  basePxPerMonth?: number
+  /** 基準カレンダー幅（1時間あたりのpx数）: 時間単位表示時に使用 */
+  basePxPerHour?: number
+  /** 基準ガントバーの高さ (px) */
+  baseBarHeight?: number
+  /** ガントバーの影の段階（none/small/medium/large） */
+  barShadowLevel?: 'none' | 'small' | 'medium' | 'large'
+  /** タスクバー上のタスク名ラベル表示位置 ('inside' | 'auto' | 'right') */
+  barLabelPosition?: BarLabelPosition
+}
+
 /** 会計年度の開始月 (1〜12) */
 export type QuarterStartMonth = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
 
@@ -374,6 +416,10 @@ export type ProjectAttribute = {
    * タスクをカレンダー左右端へ移動・編集した際にプロジェクト期間（開始日・終了日）を自動拡張するかどうか
    */
   autoExtendCalendar?: boolean
+  /**
+   * プロジェクトのデフォルト表示設定（ユーザー固有設定が未設定の場合の初期値）
+   */
+  defaultDisplaySettings?: ProjectDefaultDisplaySettings
 }
 
 /** マーカーの種類 */

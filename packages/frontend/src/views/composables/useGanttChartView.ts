@@ -57,6 +57,19 @@ import {
 } from '@/modules/ganttChartCustomRendering'
 import { useProjectStore } from '@/stores/useProjectStore'
 import { useUserStore } from '@/stores/useUserStore'
+import {
+  ALL_GRID_COLUMN_IDS,
+  DEFAULT_GRID_COLUMNS,
+  extractProjectDefaultDisplaySettings,
+  hasDisplaySettingsDifference,
+  hasProjectDefaultDisplaySettings as checkHasProjectDefaultDisplaySettings,
+  hasSavedUserDisplayOverrides,
+  normalizeGridColumnOrder,
+  resolveDisplaySettings,
+  resolveEffectiveDisplayDefaults,
+  stripUserDisplaySettings,
+  type ResolvedDisplaySettings,
+} from '@/modules/displaySettings'
 import type {
   BarLabelPosition,
   ColorPalette,
@@ -69,6 +82,8 @@ import type {
   RowAttribute,
   MarkerAttribute,
   Project,
+  ProjectDefaultDisplaySettings,
+  ProjectSettings,
   EditingRowData,
   EditingTaskData,
   GanttDataJson,
@@ -305,35 +320,6 @@ export const useGanttChartView = () => {
   const baseBarHeight = ref(DEFAULT_BAR_HEIGHT)
 
   // マルチカラムグリッド設定
-  const ALL_GRID_COLUMN_IDS = [
-    'wbs',
-    'name',
-    'assignees',
-    'startDate',
-    'endDate',
-    'deadline',
-    'duration',
-    'workingDays',
-    'progress',
-  ] as const
-  const DEFAULT_GRID_COLUMNS = ['name', 'assignees', 'startDate', 'endDate', 'duration', 'workingDays', 'progress']
-  const normalizeGridColumnOrder = (order?: string[]): string[] => {
-    const validSet = new Set<string>(ALL_GRID_COLUMN_IDS)
-    const result: string[] = []
-    if (Array.isArray(order)) {
-      for (const id of order) {
-        if (validSet.has(id) && !result.includes(id)) {
-          result.push(id)
-        }
-      }
-    }
-    for (const id of ALL_GRID_COLUMN_IDS) {
-      if (!result.includes(id)) {
-        result.push(id)
-      }
-    }
-    return result
-  }
   const gridEnabled = ref(false)
   const gridEditable = ref(true)
   const gridShowFooter = ref(false)
@@ -560,63 +546,48 @@ export const useGanttChartView = () => {
     commentSidebarOpen.value ? commentSidebarWidth.value : CLOSED_SIDEBAR_WIDTH,
   )
 
-  const saveProjectSettings = debounce(
-    async (settings: {
-      pxPerDay?: number
-      basePxPerDay?: number
-      pxPerMonth?: number
-      basePxPerMonth?: number
-      pxPerHour?: number
-      basePxPerHour?: number
-      zoomPercent?: number
-      selectedLabels?: string[]
-      showHiddenRows?: boolean
-      showCurrentTimeLine?: boolean
-      showQuarters?: boolean
-      barShadowLevel?: 'none' | 'small' | 'medium' | 'large'
-      barLabelPosition?: BarLabelPosition
-      rowHeaderWidth?: number
-      baseRowHeaderWidth?: number
-      gridRowHeaderWidth?: number
-      baseGridRowHeaderWidth?: number
-      barHeight?: number
-      baseBarHeight?: number
-      commentSidebarOpen?: boolean
-      commentSidebarWidth?: number
-      readonlyMode?: boolean
-      showCriticalPath?: boolean
-      showSummaryTasks?: boolean
-      showDeadlines?: boolean
-      showMinimap?: boolean
-      minimapWidth?: number
-      minimapOpacity?: number
-      minimapCollapsed?: boolean
-      gridEnabled?: boolean
-      gridEditable?: boolean
-      gridShowFooter?: boolean
-      gridColumns?: string[]
-      gridColumnOrder?: string[]
-      gridWorkingDaysInitialized?: boolean
-      gridColumnWidths?: Record<string, number>
-    }) => {
-      // 公開閲覧モードではユーザー設定を保存しない
-      if (isPublicViewMode.value) return
-      if (userStore.user && projectId.value) {
-        const currentSettings = userStore.user.attribute.projectSettings?.[projectId.value] || {}
-        const newSettings = { ...currentSettings, ...settings }
+  /** 設定復元中ガード（復元によるリアクティブ更新がユーザー個別設定として誤保存されるのを防ぐ） */
+  let restoringSettingsDepth = 0
+  let pendingProjectSettings: Partial<ProjectSettings> = {}
+  let pendingProjectSettingsProjectId: string | null = null
 
-        const projectSettings = { ...userStore.user.attribute.projectSettings }
-        projectSettings[projectId.value] = newSettings
+  const flushSaveProjectSettings = debounce(async () => {
+    const targetProjectId = pendingProjectSettingsProjectId
+    const settingsToSave = pendingProjectSettings
+    pendingProjectSettings = {}
+    pendingProjectSettingsProjectId = null
 
-        userStore.user.attribute = {
-          ...userStore.user.attribute,
-          projectSettings,
-        }
-        await userStore.saveUser(userStore.user)
+    if (isPublicViewMode.value || !targetProjectId || Object.keys(settingsToSave).length === 0) return
+    if (userStore.user) {
+      const currentSettings = userStore.user.attribute.projectSettings?.[targetProjectId] || {}
+      const newSettings = { ...currentSettings, ...settingsToSave }
+
+      const projectSettings = { ...userStore.user.attribute.projectSettings }
+      projectSettings[targetProjectId] = newSettings
+
+      userStore.user.attribute = {
+        ...userStore.user.attribute,
+        projectSettings,
       }
-    },
-    500,
-  )
+      await userStore.saveUser(userStore.user)
+    }
+  }, 500)
+
+  const saveProjectSettings = (settings: Partial<ProjectSettings>) => {
+    // 設定復元中・公開閲覧モードではユーザー設定を保存しない
+    if (restoringSettingsDepth > 0 || isPublicViewMode.value) return
+    if (!userStore.user || !projectId.value) return
+
+    if (pendingProjectSettingsProjectId && pendingProjectSettingsProjectId !== projectId.value) {
+      // プロジェクト切替直後の混在を防ぐため別プロジェクト宛てバッファは破棄
+      flushSaveProjectSettings.cancel()
+      pendingProjectSettings = {}
+    }
+
+    pendingProjectSettingsProjectId = projectId.value
+    pendingProjectSettings = { ...pendingProjectSettings, ...settings }
+    flushSaveProjectSettings()
+  }
 
   // zoomPercent変更時に保存 & coreチャートに反映
   watch(zoomPercent, (newValue) => {
@@ -637,9 +608,6 @@ export const useGanttChartView = () => {
 
     saveProjectSettings({
       zoomPercent: newValue,
-      pxPerDay: pxPerDay.value,
-      pxPerMonth: pxPerMonth.value,
-      pxPerHour: pxPerHour.value,
     })
   })
 
@@ -656,24 +624,15 @@ export const useGanttChartView = () => {
 
   // カレンダー基準幅変更時に保存
   watch(basePxPerDay, (newValue) => {
-    saveProjectSettings({
-      basePxPerDay: newValue,
-      pxPerDay: pxPerDay.value,
-    })
+    saveProjectSettings({ basePxPerDay: newValue })
   })
 
   watch(basePxPerMonth, (newValue) => {
-    saveProjectSettings({
-      basePxPerMonth: newValue,
-      pxPerMonth: pxPerMonth.value,
-    })
+    saveProjectSettings({ basePxPerMonth: newValue })
   })
 
   watch(basePxPerHour, (newValue) => {
-    saveProjectSettings({
-      basePxPerHour: newValue,
-      pxPerHour: pxPerHour.value,
-    })
+    saveProjectSettings({ basePxPerHour: newValue })
   })
 
   // 行ヘッダー基準幅変更時に保存
@@ -701,16 +660,29 @@ export const useGanttChartView = () => {
     }
   })
 
-  // マルチカラムグリッド設定変更時に保存
-  watch([gridEnabled, gridEditable, gridShowFooter, gridColumns], ([enabled, editable, showFooter, cols]) => {
-    saveProjectSettings({
-      gridEnabled: enabled,
-      gridEditable: editable,
-      gridShowFooter: showFooter,
-      gridColumns: [...cols],
-      gridWorkingDaysInitialized: true,
-    })
+  // マルチカラムグリッド設定変更時に個別保存（未変更項目を巻き込んで個人上書きにしない）
+  watch(gridEnabled, (enabled) => {
+    saveProjectSettings({ gridEnabled: enabled })
   })
+
+  watch(gridEditable, (editable) => {
+    saveProjectSettings({ gridEditable: editable })
+  })
+
+  watch(gridShowFooter, (showFooter) => {
+    saveProjectSettings({ gridShowFooter: showFooter })
+  })
+
+  watch(
+    gridColumns,
+    (cols) => {
+      saveProjectSettings({
+        gridColumns: [...cols],
+        gridWorkingDaysInitialized: true,
+      })
+    },
+    { deep: true },
+  )
 
   watch(
     gridColumnOrder,
@@ -804,223 +776,126 @@ export const useGanttChartView = () => {
 
   // バー基準高さ変更時に保存
   watch(baseBarHeight, (newValue) => {
-    saveProjectSettings({ baseBarHeight: newValue, barHeight: effectiveBarHeight.value })
+    saveProjectSettings({ baseBarHeight: newValue })
   })
 
   // コメントサイドバー開閉状態・幅変更時に保存
-  // 注意: commentSidebarOpen と commentSidebarWidth は同期的に変更されることがあるため、
-  // 個別の watch で saveProjectSettings を呼ぶと debounce により片方が失われる。
-  // 両方をまとめて監視し、一括で保存する。
   watch([commentSidebarOpen, commentSidebarWidth], ([newOpen, newWidth]) => {
     saveProjectSettings({ commentSidebarOpen: newOpen, commentSidebarWidth: newWidth })
   })
 
-  // プロジェクトまたはユーザーが変わったら設定を復元
+  /**
+   * 解決済みの表示設定を各 ref に反映する（復元ガード付きで誤保存を防止）
+   */
+  const applyResolvedDisplaySettings = (resolved: ResolvedDisplaySettings) => {
+    restoringSettingsDepth++
+    basePxPerDay.value = resolved.basePxPerDay
+    basePxPerMonth.value = resolved.basePxPerMonth
+    basePxPerHour.value = resolved.basePxPerHour
+    initialZoomPercent.value = resolved.zoomPercent
+    zoomPercent.value = resolved.zoomPercent
+    gridEnabled.value = resolved.gridEnabled
+    gridEditable.value = resolved.gridEditable
+    gridShowFooter.value = resolved.gridShowFooter
+    gridColumns.value = [...resolved.gridColumns]
+    showHiddenRows.value = resolved.showHiddenRows
+    showCurrentTimeLine.value = resolved.showCurrentTimeLine
+    showQuarters.value = resolved.showQuarters
+    barShadowLevel.value = resolved.barShadowLevel
+    barLabelPosition.value = resolved.barLabelPosition
+    baseBarHeight.value = resolved.baseBarHeight
+    showCriticalPath.value = resolved.showCriticalPath
+    showSummaryTasks.value = resolved.showSummaryTasks
+    showDeadlines.value = resolved.showDeadlines
+    showMinimap.value = resolved.showMinimap
+    minimapOpacity.value = resolved.minimapOpacity
+
+    // zoomPercent の値が同じで watch が発火しない場合でもチャート側と同期を保つ
+    const chart = ganttChartRef.value
+    if (chart && typeof chart.getZoomPercent === 'function' && chart.getZoomPercent() !== resolved.zoomPercent) {
+      chart.zoomToPercent(resolved.zoomPercent)
+    }
+
+    nextTick(() => {
+      restoringSettingsDepth = Math.max(0, restoringSettingsDepth - 1)
+    })
+  }
+
+  /**
+   * 表示設定以外の個人固有プロジェクト設定（サイドバー・フィルター・読み取り専用等）を復元する
+   */
+  const applyPersonalNonDisplaySettings = (settings?: ProjectSettings) => {
+    restoringSettingsDepth++
+    if (settings?.baseRowHeaderWidth) {
+      baseRowHeaderWidth.value = settings.baseRowHeaderWidth
+    } else if (settings?.rowHeaderWidth) {
+      baseRowHeaderWidth.value = settings.rowHeaderWidth
+    } else {
+      baseRowHeaderWidth.value = DEFAULT_ROW_HEADER_WIDTH
+    }
+
+    gridColumnOrder.value = normalizeGridColumnOrder(settings?.gridColumnOrder)
+    gridColumnWidths.value = settings?.gridColumnWidths ? { ...settings.gridColumnWidths } : {}
+    selectedFilterLabelNames.value = settings?.selectedLabels ? [...settings.selectedLabels] : []
+    readonlyMode.value = settings?.readonlyMode ?? false
+    minimapWidth.value =
+      typeof settings?.minimapWidth === 'number' && settings.minimapWidth >= 40 ? settings.minimapWidth : 200
+    minimapCollapsed.value = settings?.minimapCollapsed ?? false
+    commentSidebarOpen.value = settings?.commentSidebarOpen ?? false
+    commentSidebarWidth.value =
+      settings?.commentSidebarWidth && settings.commentSidebarWidth >= 220 ? settings.commentSidebarWidth : 320
+
+    nextTick(() => {
+      restoringSettingsDepth = Math.max(0, restoringSettingsDepth - 1)
+    })
+  }
+
+  let lastRestoredContextKey = ''
+  let lastAppliedProjectDefaults: ProjectDefaultDisplaySettings | undefined = undefined
+  let lastAppliedDefaultsProjectId = ''
+
+  // プロジェクト・ユーザー・プロジェクトデフォルト設定が変わったら設定を復元
+  // 公開閲覧モード（userStore.user === null）およびスナップショット閲覧モードにも対応
   watch(
-    [() => userStore.user, projectId],
-    ([newUser, newProjectId]) => {
-      if (newUser && newProjectId) {
-        const settings = newUser.attribute?.projectSettings?.[newProjectId]
+    [
+      () => userStore.user?.id ?? null,
+      projectId,
+      () => currentProject.value?.id ?? null,
+      () => currentProject.value?.attribute?.defaultDisplaySettings,
+    ],
+    ([newUserId, newProjectId, loadedProjectId, projectDefaults]) => {
+      if (!newProjectId) return
 
-        // basePxPerDayの復元
-        if (settings?.basePxPerDay) {
-          basePxPerDay.value = settings.basePxPerDay
-        } else if (settings?.pxPerDay) {
-          basePxPerDay.value = settings.pxPerDay
-        } else {
-          basePxPerDay.value = DEFAULT_PX_PER_DAY
-        }
+      const contextKey = `${newUserId ?? 'guest'}:${newProjectId}`
+      const matchedProjectDefaults = loadedProjectId === newProjectId ? projectDefaults : undefined
+      const userSettings = newUserId ? userStore.user?.attribute?.projectSettings?.[newProjectId] : undefined
 
-        // basePxPerMonthの復元
-        if (settings?.basePxPerMonth) {
-          basePxPerMonth.value = settings.basePxPerMonth
-        } else if (settings?.pxPerMonth) {
-          basePxPerMonth.value = settings.pxPerMonth
-        } else {
-          basePxPerMonth.value = DEFAULT_PX_PER_MONTH
-        }
+      if (contextKey !== lastRestoredContextKey) {
+        // 別プロジェクトまたは別ユーザーへ切り替わった場合は未保存バッファをクリアして全設定を復元
+        flushSaveProjectSettings.cancel()
+        pendingProjectSettings = {}
+        pendingProjectSettingsProjectId = null
 
-        // basePxPerHourの復元
-        if (settings?.basePxPerHour) {
-          basePxPerHour.value = settings.basePxPerHour
-        } else if (settings?.pxPerHour) {
-          basePxPerHour.value = settings.pxPerHour
-        } else {
-          basePxPerHour.value = DEFAULT_PX_PER_HOUR
-        }
+        lastRestoredContextKey = contextKey
+        lastAppliedDefaultsProjectId = loadedProjectId === newProjectId ? newProjectId : ''
+        lastAppliedProjectDefaults = matchedProjectDefaults ? { ...matchedProjectDefaults } : undefined
 
-        // zoomPercentの復元
-        const restoredZoomPercent = settings?.zoomPercent || ZOOM_PERCENT.default
-        initialZoomPercent.value = restoredZoomPercent
-        zoomPercent.value = restoredZoomPercent
+        applyResolvedDisplaySettings(resolveDisplaySettings(userSettings, matchedProjectDefaults))
+        applyPersonalNonDisplaySettings(userSettings)
+        return
+      }
 
-        // baseRowHeaderWidthの復元
-        if (settings?.baseRowHeaderWidth) {
-          baseRowHeaderWidth.value = settings.baseRowHeaderWidth
-        } else if (settings?.rowHeaderWidth) {
-          baseRowHeaderWidth.value = settings.rowHeaderWidth
-        } else {
-          baseRowHeaderWidth.value = DEFAULT_ROW_HEADER_WIDTH
-        }
-
-        // マルチカラムグリッド設定の復元
-        gridEnabled.value = settings?.gridEnabled ?? false
-        gridEditable.value = settings?.gridEditable ?? true
-        gridShowFooter.value = settings?.gridShowFooter ?? false
-        if (Array.isArray(settings?.gridColumns) && settings.gridColumns.length > 0) {
-          const cols = settings.gridColumns.includes('name')
-            ? [...settings.gridColumns]
-            : ['name', ...settings.gridColumns]
-          if (!settings.gridWorkingDaysInitialized && !cols.includes('workingDays')) {
-            const durationIdx = cols.indexOf('duration')
-            if (durationIdx !== -1) {
-              cols.splice(durationIdx + 1, 0, 'workingDays')
-            } else {
-              cols.push('workingDays')
-            }
-          }
-          gridColumns.value = cols
-        } else {
-          gridColumns.value = [...DEFAULT_GRID_COLUMNS]
-        }
-        gridColumnOrder.value = normalizeGridColumnOrder(settings?.gridColumnOrder)
-        gridColumnWidths.value = settings?.gridColumnWidths ? { ...settings.gridColumnWidths } : {}
-
-        // selectedFilterLabelNamesの復元
-        if (settings?.selectedLabels) {
-          selectedFilterLabelNames.value = settings.selectedLabels
-        } else {
-          selectedFilterLabelNames.value = []
-        }
-
-        // showHiddenRowsの復元
-        if (settings?.showHiddenRows !== undefined) {
-          showHiddenRows.value = settings.showHiddenRows
-        } else {
-          showHiddenRows.value = false
-        }
-
-        // showCurrentTimeLineの復元
-        if (settings?.showCurrentTimeLine !== undefined) {
-          showCurrentTimeLine.value = settings.showCurrentTimeLine
-        } else {
-          showCurrentTimeLine.value = true
-        }
-
-        // showQuartersの復元
-        if (settings?.showQuarters !== undefined) {
-          showQuarters.value = settings.showQuarters
-        } else {
-          showQuarters.value = false
-        }
-
-        // barShadowLevelの復元
-        if (settings?.barShadowLevel !== undefined) {
-          barShadowLevel.value = settings.barShadowLevel
-        } else if (settings?.showBarShadow !== undefined) {
-          // 旧設定(boolean)からの移行: falseはnone、trueはmedium
-          barShadowLevel.value = settings.showBarShadow ? 'medium' : 'none'
-        } else {
-          barShadowLevel.value = 'medium'
-        }
-
-        // barLabelPositionの復元
-        if (
-          settings?.barLabelPosition === 'inside' ||
-          settings?.barLabelPosition === 'auto' ||
-          settings?.barLabelPosition === 'right'
-        ) {
-          barLabelPosition.value = settings.barLabelPosition
-        } else {
-          barLabelPosition.value = 'inside'
-        }
-
-        // readonlyModeの復元
-        if (settings?.readonlyMode !== undefined) {
-          readonlyMode.value = settings.readonlyMode
-        } else {
-          readonlyMode.value = false
-        }
-
-        // baseBarHeightの復元
-        if (settings?.baseBarHeight) {
-          baseBarHeight.value = settings.baseBarHeight
-        } else if (settings?.barHeight) {
-          baseBarHeight.value = settings.barHeight
-        } else {
-          baseBarHeight.value = DEFAULT_BAR_HEIGHT
-        }
-
-        // showCriticalPathの復元
-        if (settings?.showCriticalPath !== undefined) {
-          showCriticalPath.value = settings.showCriticalPath
-        } else {
-          showCriticalPath.value = false
-        }
-
-        // showSummaryTasksの復元
-        if (settings?.showSummaryTasks !== undefined) {
-          showSummaryTasks.value = settings.showSummaryTasks
-        } else {
-          showSummaryTasks.value = true
-        }
-
-        // showDeadlinesの復元
-        if (settings?.showDeadlines !== undefined) {
-          showDeadlines.value = settings.showDeadlines
-        } else {
-          showDeadlines.value = true
-        }
-
-        // showMinimapの復元
-        if (settings?.showMinimap !== undefined) {
-          showMinimap.value = settings.showMinimap
-        } else {
-          showMinimap.value = true
-        }
-
-        // minimapWidthの復元
-        if (typeof settings?.minimapWidth === 'number' && settings.minimapWidth >= 40) {
-          minimapWidth.value = settings.minimapWidth
-        } else {
-          minimapWidth.value = 200
-        }
-
-
-        // minimapOpacityの復元
-        if (
-          typeof settings?.minimapOpacity === 'number' &&
-          settings.minimapOpacity >= 0.1 &&
-          settings.minimapOpacity <= 1
-        ) {
-          minimapOpacity.value = settings.minimapOpacity
-        } else {
-          minimapOpacity.value = 1
-        }
-
-        // minimapCollapsedの復元
-        if (settings?.minimapCollapsed !== undefined) {
-          minimapCollapsed.value = settings.minimapCollapsed
-        } else {
-          minimapCollapsed.value = false
-        }
-
-        // commentSidebarOpenの復元
-        if (settings?.commentSidebarOpen !== undefined) {
-          commentSidebarOpen.value = settings.commentSidebarOpen
-        } else {
-          commentSidebarOpen.value = false
-        }
-
-        // commentSidebarWidthの復元（開いたときの幅として保持）
-        if (settings?.commentSidebarWidth && settings.commentSidebarWidth >= 220) {
-          commentSidebarWidth.value = settings.commentSidebarWidth
-        } else {
-          commentSidebarWidth.value = 320
-        }
+      // 同一プロジェクトで currentProject が非同期ロードされた、または defaultDisplaySettings が更新された場合
+      if (
+        loadedProjectId === newProjectId &&
+        (lastAppliedDefaultsProjectId !== newProjectId || !isEqual(lastAppliedProjectDefaults, matchedProjectDefaults))
+      ) {
+        lastAppliedDefaultsProjectId = newProjectId
+        lastAppliedProjectDefaults = matchedProjectDefaults ? { ...matchedProjectDefaults } : undefined
+        applyResolvedDisplaySettings(resolveDisplaySettings(userSettings, matchedProjectDefaults))
       }
     },
-    { immediate: true },
+    { immediate: true, deep: true },
   )
 
   const rows = ref<moguchart.GanttRow[]>([])
@@ -6855,6 +6730,206 @@ export const useGanttChartView = () => {
     }
   }
 
+  // --- プロジェクトのデフォルト表示設定 ---
+  const isSavingDefaultDisplaySettings = ref(false)
+
+  const currentGranularity = computed(() => currentProject.value?.attribute?.granularity || 'daily')
+
+  const currentDisplaySettings = computed<ResolvedDisplaySettings>(() => ({
+    showHiddenRows: showHiddenRows.value,
+    showCurrentTimeLine: showCurrentTimeLine.value,
+    showQuarters: showQuarters.value,
+    showSummaryTasks: showSummaryTasks.value,
+    showDeadlines: showDeadlines.value,
+    showCriticalPath: showCriticalPath.value,
+    showMinimap: showMinimap.value,
+    minimapOpacity: minimapOpacity.value,
+    gridEnabled: gridEnabled.value,
+    gridEditable: gridEditable.value,
+    gridShowFooter: gridShowFooter.value,
+    gridColumns: [...gridColumns.value],
+    zoomPercent: zoomPercent.value,
+    basePxPerDay: basePxPerDay.value,
+    basePxPerMonth: basePxPerMonth.value,
+    basePxPerHour: basePxPerHour.value,
+    baseBarHeight: baseBarHeight.value,
+    barShadowLevel: barShadowLevel.value,
+    barLabelPosition: barLabelPosition.value,
+  }))
+
+  const hasProjectDefaultDisplaySettings = computed(() =>
+    checkHasProjectDefaultDisplaySettings(currentProject.value?.attribute?.defaultDisplaySettings),
+  )
+
+  const effectiveDisplayDefaults = computed(() =>
+    resolveEffectiveDisplayDefaults(currentProject.value?.attribute?.defaultDisplaySettings),
+  )
+
+  const canResetDisplaySettings = computed(() => {
+    if (
+      hasDisplaySettingsDifference(
+        currentDisplaySettings.value,
+        effectiveDisplayDefaults.value,
+        currentGranularity.value,
+      )
+    ) {
+      return true
+    }
+    if (!isPublicViewMode.value && !isSnapshotMode.value && userStore.user && projectId.value) {
+      const userSettings = userStore.user.attribute?.projectSettings?.[projectId.value]
+      return hasSavedUserDisplayOverrides(userSettings)
+    }
+    return false
+  })
+
+  /**
+   * 保留中の表示設定デバウンス保存から表示設定キーのみを除去する
+   * （非表示系設定の保留分がある場合は失わないように維持する）
+   */
+  const clearPendingDisplaySettingSaves = () => {
+    if (pendingProjectSettingsProjectId !== projectId.value) return
+    const remaining = stripUserDisplaySettings(pendingProjectSettings)
+    if (Object.keys(remaining).length === 0) {
+      flushSaveProjectSettings.cancel()
+      pendingProjectSettings = {}
+      pendingProjectSettingsProjectId = null
+    } else {
+      pendingProjectSettings = remaining
+    }
+  }
+
+  /**
+   * ログイン中ユーザーの現在プロジェクトに対する表示設定オーバーライドを除去して保存する
+   */
+  const clearCurrentUserDisplayOverrides = async () => {
+    if (isPublicViewMode.value || isSnapshotMode.value || !userStore.user || !projectId.value) return
+    const currentUserSettings = userStore.user.attribute?.projectSettings?.[projectId.value]
+    if (!currentUserSettings || !hasSavedUserDisplayOverrides(currentUserSettings)) return
+
+    const stripped = stripUserDisplaySettings(currentUserSettings)
+    const nextProjectSettings = { ...userStore.user.attribute?.projectSettings }
+    if (Object.keys(stripped).length > 0) {
+      nextProjectSettings[projectId.value] = stripped
+    } else {
+      delete nextProjectSettings[projectId.value]
+    }
+
+    userStore.user.attribute = {
+      ...userStore.user.attribute,
+      projectSettings: nextProjectSettings,
+    }
+    await userStore.saveUser(userStore.user)
+  }
+
+  /**
+   * 現在の表示設定をプロジェクトのデフォルト表示設定として保存する（オーナー専用）
+   */
+  const saveCurrentAsProjectDefault = async () => {
+    if (!isOwner.value || isSnapshotMode.value || !currentProject.value || !projectId.value) return
+    if (isSavingDefaultDisplaySettings.value) return
+
+    isSavingDefaultDisplaySettings.value = true
+    const prevAppliedDefaults = lastAppliedProjectDefaults
+    const prevAppliedProjectId = lastAppliedDefaultsProjectId
+    try {
+      clearPendingDisplaySettingSaves()
+      const defaultDisplaySettings = extractProjectDefaultDisplaySettings(
+        currentDisplaySettings.value,
+        currentGranularity.value,
+      )
+      const updatedProject: Project = {
+        ...currentProject.value,
+        attribute: {
+          ...currentProject.value.attribute,
+          defaultDisplaySettings,
+        },
+      }
+      // updateProject 直後の watch で旧ユーザー設定が一時的に復元されるのを防ぐため同期済みマークを先行更新
+      lastAppliedDefaultsProjectId = projectId.value
+      lastAppliedProjectDefaults = { ...defaultDisplaySettings }
+      await projectStore.updateProject(updatedProject)
+      await clearCurrentUserDisplayOverrides()
+      snackbar({
+        message: '現在の表示設定をプロジェクトのデフォルトとして保存しました。',
+        color: 'success',
+      })
+    } catch (err) {
+      lastAppliedProjectDefaults = prevAppliedDefaults
+      lastAppliedDefaultsProjectId = prevAppliedProjectId
+      console.error('Failed to save project default display settings:', err)
+      await alert({
+        title: 'エラー',
+        message: 'プロジェクトのデフォルト表示設定の保存に失敗しました。',
+      })
+    } finally {
+      isSavingDefaultDisplaySettings.value = false
+    }
+  }
+
+  /**
+   * プロジェクトのデフォルト表示設定を削除し標準設定に戻す（オーナー専用）
+   */
+  const clearProjectDefaultDisplaySettings = async () => {
+    if (!isOwner.value || isSnapshotMode.value || !currentProject.value || !projectId.value) return
+    if (!hasProjectDefaultDisplaySettings.value || isSavingDefaultDisplaySettings.value) return
+
+    const ok = await confirm({
+      title: 'デフォルト表示設定の解除',
+      message: 'プロジェクトのデフォルト表示設定を削除し、標準の初期設定に戻しますか？',
+      confirmText: '解除する',
+      confirmColor: 'warning',
+    })
+    if (!ok) return
+
+    isSavingDefaultDisplaySettings.value = true
+    try {
+      clearPendingDisplaySettingSaves()
+      const nextAttribute = { ...currentProject.value.attribute }
+      delete nextAttribute.defaultDisplaySettings
+      const updatedProject: Project = {
+        ...currentProject.value,
+        attribute: nextAttribute,
+      }
+      await projectStore.updateProject(updatedProject)
+      snackbar({
+        message: 'プロジェクトのデフォルト表示設定を解除しました。',
+        color: 'info',
+      })
+    } catch (err) {
+      console.error('Failed to clear project default display settings:', err)
+      await alert({
+        title: 'エラー',
+        message: 'プロジェクトのデフォルト表示設定の解除に失敗しました。',
+      })
+    } finally {
+      isSavingDefaultDisplaySettings.value = false
+    }
+  }
+
+  /**
+   * ユーザーの個別表示設定をクリアしてプロジェクトのデフォルト（未設定時は標準初期値）に戻す
+   */
+  const resetDisplaySettingsToDefault = async () => {
+    clearPendingDisplaySettingSaves()
+    const hadProjectDefault = hasProjectDefaultDisplaySettings.value
+    applyResolvedDisplaySettings(effectiveDisplayDefaults.value)
+    try {
+      await clearCurrentUserDisplayOverrides()
+      snackbar({
+        message: hadProjectDefault
+          ? 'プロジェクトのデフォルト表示設定に戻しました。'
+          : '標準の表示設定に戻しました。',
+        color: 'info',
+      })
+    } catch (err) {
+      console.error('Failed to reset user display settings:', err)
+      await alert({
+        title: 'エラー',
+        message: '表示設定のリセット保存に失敗しました。',
+      })
+    }
+  }
+
   // --- 期間スライド ---
   const isSlideScheduleDialogVisible = ref(false)
   const slideScheduleSaving = ref(false)
@@ -7182,6 +7257,12 @@ export const useGanttChartView = () => {
     handleEditRowFromContextMenu,
     saveRow,
     updateProject,
+    hasProjectDefaultDisplaySettings,
+    canResetDisplaySettings,
+    isSavingDefaultDisplaySettings,
+    saveCurrentAsProjectDefault,
+    clearProjectDefaultDisplaySettings,
+    resetDisplaySettingsToDefault,
     handleRowHeaderResize,
     handleColumnResize,
     handleColumnReorder,

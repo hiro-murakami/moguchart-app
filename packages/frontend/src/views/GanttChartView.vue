@@ -153,6 +153,12 @@ const {
   handleEditRowFromContextMenu,
   saveRow,
   updateProject,
+  hasProjectDefaultDisplaySettings,
+  canResetDisplaySettings,
+  isSavingDefaultDisplaySettings,
+  saveCurrentAsProjectDefault,
+  clearProjectDefaultDisplaySettings,
+  resetDisplaySettingsToDefault,
   handleRowHeaderResize,
   handleColumnResize,
   handleColumnReorder,
@@ -606,6 +612,13 @@ const handleOpenSlideSchedule = async () => {
                 (currentProject?.attribute?.autoScheduleCalendarMode === 'weekends' ||
                   currentProject?.attribute?.autoScheduleCalendarMode === 'weekends-holidays')
               "
+              :is-owner="isOwner && !isSnapshotMode"
+              :has-project-default="hasProjectDefaultDisplaySettings"
+              :can-reset-to-default="canResetDisplaySettings"
+              :saving-default="isSavingDefaultDisplaySettings"
+              @save-as-project-default="saveCurrentAsProjectDefault"
+              @clear-project-default="clearProjectDefaultDisplaySettings"
+              @reset-to-default="resetDisplaySettingsToDefault"
             />
           </div>
         </div>

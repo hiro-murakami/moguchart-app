@@ -2,6 +2,7 @@
 import { computed, inject, ref, type Ref } from 'vue'
 import { useUserStore } from '@/stores/useUserStore'
 import { CALENDAR_WIDTH_PRESETS, ZOOM_PERCENT, DEFAULT_BAR_HEIGHT } from '@/modules/constants'
+import { DEFAULT_GRID_COLUMNS } from '@/modules/displaySettings'
 import type { BarLabelPosition, User } from '@functions/types/shared'
 import themeDarkImg from '@/assets/theme-dark.png'
 import themeLightImg from '@/assets/theme-light.png'
@@ -36,6 +37,10 @@ const props = defineProps<{
   gridColumns?: string[]
   enableProgress?: boolean
   enableWorkingDays?: boolean
+  isOwner?: boolean
+  hasProjectDefault?: boolean
+  canResetToDefault?: boolean
+  savingDefault?: boolean
   buttonClass?: string
 }>()
 
@@ -64,9 +69,10 @@ const emit = defineEmits<{
   'update:gridEditable': [value: boolean]
   'update:gridShowFooter': [value: boolean]
   'update:gridColumns': [value: string[]]
+  'save-as-project-default': []
+  'clear-project-default': []
+  'reset-to-default': []
 }>()
-
-const DEFAULT_GRID_COLUMNS = ['name', 'assignees', 'startDate', 'endDate', 'duration', 'workingDays', 'progress']
 
 const selectableGridColumns = computed(() => {
   const g = props.granularity || 'daily'
@@ -313,6 +319,16 @@ const currentTheme = computed({
       <div class="text-subtitle-1 font-weight-bold mb-3 d-flex align-center">
         <v-icon size="22" class="mr-2" color="primary">mdi-tune-variant</v-icon>
         表示設定
+        <v-spacer />
+        <v-chip
+          v-if="hasProjectDefault"
+          size="x-small"
+          color="primary"
+          variant="tonal"
+          prepend-icon="mdi-pin-outline"
+        >
+          プロジェクト既定あり
+        </v-chip>
       </div>
 
       <!-- セクション 1: 表示項目 -->
@@ -707,6 +723,71 @@ const currentTheme = computed({
               {{ preset.label }}
             </v-btn>
           </v-btn-toggle>
+        </div>
+      </div>
+
+      <!-- デフォルト設定操作エリア（表示項目・サイズ配置が対象、テーマ・読み取り専用は個人設定） -->
+      <div class="default-actions-area mt-3">
+        <v-tooltip
+          :text="
+            hasProjectDefault
+              ? 'このプロジェクトのデフォルト表示設定に戻します（個人設定をリセット）'
+              : '標準の初期表示設定に戻します（個人設定をリセット）'
+          "
+          location="top"
+        >
+          <template #activator="{ props: tooltipProps }">
+            <div v-bind="tooltipProps">
+              <v-btn
+                block
+                size="small"
+                variant="outlined"
+                prepend-icon="mdi-restore"
+                class="text-none"
+                :disabled="!canResetToDefault || savingDefault"
+                @click="emit('reset-to-default')"
+              >
+                {{ hasProjectDefault ? 'プロジェクトのデフォルトに戻す' : 'デフォルトに戻す' }}
+              </v-btn>
+            </div>
+          </template>
+        </v-tooltip>
+
+        <div v-if="isOwner" class="d-flex align-center mt-2" style="gap: 6px">
+          <v-tooltip
+            text="現在の表示項目・サイズ設定をこのプロジェクトのデフォルト値として保存します（テーマ・読み取り専用モードは除く）"
+            location="top"
+          >
+            <template #activator="{ props: tooltipProps }">
+              <div v-bind="tooltipProps" class="flex-grow-1">
+                <v-btn
+                  block
+                  size="small"
+                  color="primary"
+                  variant="tonal"
+                  prepend-icon="mdi-content-save-outline"
+                  class="text-none"
+                  :loading="savingDefault"
+                  :disabled="savingDefault"
+                  @click="emit('save-as-project-default')"
+                >
+                  現在の設定をプロジェクトのデフォルトに保存
+                </v-btn>
+              </div>
+            </template>
+          </v-tooltip>
+
+          <TooltipBtn
+            v-if="hasProjectDefault"
+            icon="mdi-delete-outline"
+            variant="tonal"
+            color="warning"
+            density="compact"
+            size="small"
+            tooltip="プロジェクトのデフォルト設定を解除して標準設定に戻す"
+            :disabled="savingDefault"
+            @click="emit('clear-project-default')"
+          />
         </div>
       </div>
 

@@ -1749,6 +1749,79 @@ components:
         autoExtendCalendar:
           type: boolean
           description: タスクをカレンダー左右端へ移動・編集した際にプロジェクト期間（開始日・終了日）を自動拡張するかどうか
+        defaultDisplaySettings:
+          $ref: '#/components/schemas/ProjectDefaultDisplaySettings'
+          description: プロジェクトのデフォルト表示設定（ユーザー固有設定が未設定の場合の初期値）
+
+    ProjectDefaultDisplaySettings:
+      type: object
+      description: プロジェクトごとのデフォルト表示設定
+      properties:
+        showHiddenRows:
+          type: boolean
+          description: 非表示行を表示するかどうか
+        showCurrentTimeLine:
+          type: boolean
+          description: 現在時刻線を表示するかどうか
+        showQuarters:
+          type: boolean
+          description: カレンダーヘッダーに四半期（Q1〜Q4）を表示するかどうか
+        showSummaryTasks:
+          type: boolean
+          description: サマリータスク（自動集計バー）を表示するかどうか
+        showDeadlines:
+          type: boolean
+          description: デッドライン（期限マーカー）を表示するかどうか
+        showCriticalPath:
+          type: boolean
+          description: クリティカルパスを表示するかどうか
+        showMinimap:
+          type: boolean
+          description: ミニマップを表示するかどうか
+        minimapOpacity:
+          type: number
+          minimum: 0.2
+          maximum: 1.0
+          description: ミニマップの不透明度（0.2〜1.0）
+        gridEnabled:
+          type: boolean
+          description: マルチカラムグリッドを表示するかどうか
+        gridEditable:
+          type: boolean
+          description: マルチカラムグリッドのセルのインライン編集を有効にするかどうか
+        gridShowFooter:
+          type: boolean
+          description: マルチカラムグリッドの集計フッター行を表示するかどうか
+        gridColumns:
+          type: array
+          items:
+            type: string
+          description: マルチカラムグリッドで表示するカラムIDの配列
+        zoomPercent:
+          type: number
+          minimum: 50
+          maximum: 200
+          description: 表示倍率（%）
+        basePxPerDay:
+          type: number
+          description: 基準カレンダー幅（1日あたりのpx数・日単位表示時）
+        basePxPerMonth:
+          type: number
+          description: 基準カレンダー幅（1月あたりのpx数・月単位表示時）
+        basePxPerHour:
+          type: number
+          description: 基準カレンダー幅（1時間あたりのpx数・時間単位表示時）
+        baseBarHeight:
+          type: number
+          description: 基準ガントバーの高さ（px）
+        barShadowLevel:
+          type: string
+          enum: [none, small, medium, large]
+          description: ガントバーの影の段階
+        barLabelPosition:
+          type: string
+          enum: [inside, auto, right]
+          description: タスクバー上のタスク名ラベル表示位置
 
     CustomNonWorkingDate:
       type: object
