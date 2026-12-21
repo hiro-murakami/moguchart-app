@@ -1,6 +1,6 @@
 {
   "name": "moguchart-monorepo",
-  "version": "1.10.2",
+  "version": "1.10.3",
   "private": true,
   "packageManager": "pnpm@12.15.0",
   "workspaces": [
