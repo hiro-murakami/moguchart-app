@@ -1413,6 +1413,21 @@
       },
       "tasks": [
         {
+          "id": 1500,
+          "rowId": 15,
+          "name": "if800 model 10 / 20",
+          "start": "1980-05-01T00:00:00",
+          "end": "1982-06-01T00:00:00",
+          "attribute": {
+            "description": "1980年5月発売。Z80 4MHz搭載。沖電気初の本格的なビジネス向けパソコン。model 20はディスプレイ・5インチFDD2基・ドットインパクトプリンタを一体化したオールインワン設計でCP/Mにも対応。model 10はプリンタ標準搭載の下位モデル。",
+            "colorPalette": {
+              "name": "SHARP Teal",
+              "color": "#ffffff",
+              "backgroundColor": "#00897b"
+            }
+          }
+        },
+        {
           "id": 1501,
           "rowId": 15,
           "name": "if800 model 30 / 40",
