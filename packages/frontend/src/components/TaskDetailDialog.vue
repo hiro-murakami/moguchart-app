@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { useDiscardConfirm } from '@/composables/useConfirm'
 import inputRules from '@/modules/inputRules'
-import { formatValueForDateInput, granularityToInputType } from '@/modules/utils'
+import {
+  displayDateToExclusiveEnd,
+  displayMonthToExclusiveEnd,
+  exclusiveEndToDisplayDate,
+  exclusiveEndToDisplayMonth,
+  formatValueForDateInput,
+  granularityToInputType,
+  shiftDateStart,
+} from '@/modules/utils'
 import type {
   ColorPalette,
   EditingTaskData,
@@ -35,13 +43,30 @@ const emit = defineEmits<{
   (e: 'save', task: EditingTaskData): void
 }>()
 
+const isMonthly = computed(() => props.granularity === 'monthly')
+const isHourly = computed(() => props.granularity === 'hourly')
+
+const normalizeDateTimeForCompare = (value: string): string => {
+  const match = /^(\d{4,})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(value)
+  if (!match) return value
+  return `${match[1]}-${match[2]}-${match[3]}T${match[4] ?? '00'}:${match[5] ?? '00'}:${match[6] ?? '00'}`
+}
+
+const isZeroDurationDailyTask = (task: EditingTaskData): boolean => {
+  if (isMonthly.value || isHourly.value || task.type === 'milestone') return false
+  if (!task.start || !task.end) return false
+  return normalizeDateTimeForCompare(task.start) === normalizeDateTimeForCompare(task.end)
+}
+
 const localTask = ref<EditingTaskData>(cloneDeep(props.task))
+const initialZeroDurationEnd = ref(isZeroDurationDailyTask(props.task))
 const { confirmAndClose } = useDiscardConfirm()
 
 watch(
   () => props.task,
   (newVal) => {
     localTask.value = cloneDeep(newVal)
+    initialZeroDurationEnd.value = isZeroDurationDailyTask(newVal)
   },
   { deep: true },
 )
@@ -82,8 +107,6 @@ const isLocked = computed({
   },
 })
 
-const isMonthly = computed(() => props.granularity === 'monthly')
-const isHourly = computed(() => props.granularity === 'hourly')
 const isMilestone = computed(() => localTask.value.type === 'milestone')
 
 const dialogTitle = computed(() => {
@@ -107,16 +130,17 @@ const taskType = computed<'task' | 'milestone'>({
       if (prevType !== 'milestone' && !isHourly.value) {
         if (localTask.value.deadline) {
           localTask.value.deadline = isMonthly.value
-            ? dayjs(localTask.value.deadline).subtract(1, 'day').startOf('month').format('YYYY-MM-DD')
-            : dayjs(localTask.value.deadline).subtract(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+            ? exclusiveEndToDisplayMonth(localTask.value.deadline)
+            : shiftDateStart(localTask.value.deadline, -1, true)
         }
         if (localTask.value.constraintType === 'FNLT' && localTask.value.constraintDate) {
           localTask.value.constraintDate = isMonthly.value
-            ? dayjs(localTask.value.constraintDate).subtract(1, 'day').startOf('month').format('YYYY-MM-DD')
-            : dayjs(localTask.value.constraintDate).subtract(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+            ? exclusiveEndToDisplayMonth(localTask.value.constraintDate)
+            : shiftDateStart(localTask.value.constraintDate, -1, true)
         }
       }
     } else {
+      initialZeroDurationEnd.value = false
       if (!localTask.value.id && localTask.value.name === '新規マイルストーン') {
         localTask.value.name = '新規タスク'
       }
@@ -125,24 +149,24 @@ const taskType = computed<'task' | 'milestone'>({
         const e = localTask.value.end ? dayjs(localTask.value.end) : null
         if (!e || !s.isBefore(e)) {
           if (isMonthly.value) {
-            localTask.value.end = s.startOf('month').add(1, 'month').format('YYYY-MM-DD')
+            localTask.value.end = displayMonthToExclusiveEnd(localTask.value.start)
           } else if (isHourly.value) {
             localTask.value.end = s.add(2, 'hour').format('YYYY-MM-DDTHH:mm:ss')
           } else {
-            localTask.value.end = s.add(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+            localTask.value.end = displayDateToExclusiveEnd(localTask.value.start)
           }
         }
       }
       if (prevType === 'milestone' && !isHourly.value) {
         if (localTask.value.deadline) {
           localTask.value.deadline = isMonthly.value
-            ? dayjs(localTask.value.deadline).add(1, 'month').startOf('month').format('YYYY-MM-DD')
-            : dayjs(localTask.value.deadline).add(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+            ? displayMonthToExclusiveEnd(localTask.value.deadline)
+            : displayDateToExclusiveEnd(localTask.value.deadline)
         }
         if (localTask.value.constraintType === 'FNLT' && localTask.value.constraintDate) {
           localTask.value.constraintDate = isMonthly.value
-            ? dayjs(localTask.value.constraintDate).add(1, 'month').startOf('month').format('YYYY-MM-DD')
-            : dayjs(localTask.value.constraintDate).add(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+            ? displayMonthToExclusiveEnd(localTask.value.constraintDate)
+            : displayDateToExclusiveEnd(localTask.value.constraintDate)
         }
       }
     }
@@ -162,34 +186,29 @@ const displayEnd = computed({
   get: () => {
     if (!localTask.value.end) return ''
     if (isMonthly.value) {
-      return dayjs(localTask.value.end).subtract(1, 'day').startOf('month').format('YYYY-MM-DD')
+      return exclusiveEndToDisplayMonth(localTask.value.end)
     }
     if (!isHourly.value) {
       // 日単位の場合、ガントバーの終了日時が0時0分の時は前日の日付で表示
-      const endDate = dayjs(localTask.value.end)
-      const startDate = localTask.value.start ? dayjs(localTask.value.start) : null
-      if (
-        endDate.isValid() &&
-        endDate.hour() === 0 &&
-        endDate.minute() === 0 &&
-        (!startDate || startDate.isBefore(endDate))
-      ) {
-        return endDate.subtract(1, 'day').format('YYYY-MM-DD')
+      // ただし初期状態で開始と終了が同一日時の既存タスクのみ前日に戻さない
+      if (initialZeroDurationEnd.value) {
+        return formatValueForDateInput(localTask.value.end, 'date')
       }
-      return endDate.format('YYYY-MM-DD')
+      return exclusiveEndToDisplayDate(localTask.value.end)
     }
     return localTask.value.end
   },
   set: (val: string) => {
+    initialZeroDurationEnd.value = false
     if (!val) {
       localTask.value.end = ''
       return
     }
     if (isMonthly.value) {
-      localTask.value.end = dayjs(val).add(1, 'month').startOf('month').format('YYYY-MM-DD')
+      localTask.value.end = displayMonthToExclusiveEnd(val)
     } else if (!isHourly.value) {
       // 日単位の場合、ユーザーが入力した終了日（その日いっぱい）の翌日0時0分（半開区間の終端）として格納
-      localTask.value.end = dayjs(val).add(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+      localTask.value.end = displayDateToExclusiveEnd(val)
     } else {
       localTask.value.end = val
     }
@@ -203,14 +222,10 @@ const displayDeadline = computed({
       return localTask.value.deadline
     }
     if (isMonthly.value) {
-      return dayjs(localTask.value.deadline).subtract(1, 'day').startOf('month').format('YYYY-MM-DD')
+      return exclusiveEndToDisplayMonth(localTask.value.deadline)
     }
     if (!isHourly.value) {
-      const deadlineDate = dayjs(localTask.value.deadline)
-      if (deadlineDate.isValid() && deadlineDate.hour() === 0 && deadlineDate.minute() === 0) {
-        return deadlineDate.subtract(1, 'day').format('YYYY-MM-DD')
-      }
-      return deadlineDate.format('YYYY-MM-DD')
+      return exclusiveEndToDisplayDate(localTask.value.deadline)
     }
     return localTask.value.deadline
   },
@@ -222,9 +237,9 @@ const displayDeadline = computed({
     if (isMilestone.value) {
       localTask.value.deadline = val
     } else if (isMonthly.value) {
-      localTask.value.deadline = dayjs(val).add(1, 'month').startOf('month').format('YYYY-MM-DD')
+      localTask.value.deadline = displayMonthToExclusiveEnd(val)
     } else if (!isHourly.value) {
-      localTask.value.deadline = dayjs(val).add(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+      localTask.value.deadline = displayDateToExclusiveEnd(val)
     } else {
       localTask.value.deadline = val
     }
@@ -253,12 +268,12 @@ const constraintTypeModel = computed<'' | TaskConstraintType>({
     } else if (prevType && prevType !== val && !isMilestone.value && !isHourly.value) {
       if (val === 'FNLT') {
         localTask.value.constraintDate = isMonthly.value
-          ? dayjs(localTask.value.constraintDate).add(1, 'month').startOf('month').format('YYYY-MM-DD')
-          : dayjs(localTask.value.constraintDate).add(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+          ? displayMonthToExclusiveEnd(localTask.value.constraintDate)
+          : displayDateToExclusiveEnd(localTask.value.constraintDate)
       } else {
         localTask.value.constraintDate = isMonthly.value
-          ? dayjs(localTask.value.constraintDate).subtract(1, 'day').startOf('month').format('YYYY-MM-DD')
-          : dayjs(localTask.value.constraintDate).subtract(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+          ? exclusiveEndToDisplayMonth(localTask.value.constraintDate)
+          : shiftDateStart(localTask.value.constraintDate, -1, true)
       }
     }
   },
@@ -269,14 +284,10 @@ const displayConstraintDate = computed({
     if (!localTask.value.constraintDate) return ''
     if (localTask.value.constraintType === 'FNLT' && !isMilestone.value) {
       if (isMonthly.value) {
-        return dayjs(localTask.value.constraintDate).subtract(1, 'day').startOf('month').format('YYYY-MM-DD')
+        return exclusiveEndToDisplayMonth(localTask.value.constraintDate)
       }
       if (!isHourly.value) {
-        const d = dayjs(localTask.value.constraintDate)
-        if (d.isValid() && d.hour() === 0 && d.minute() === 0) {
-          return d.subtract(1, 'day').format('YYYY-MM-DD')
-        }
-        return d.format('YYYY-MM-DD')
+        return exclusiveEndToDisplayDate(localTask.value.constraintDate)
       }
     }
     return localTask.value.constraintDate
@@ -288,9 +299,9 @@ const displayConstraintDate = computed({
     }
     if (localTask.value.constraintType === 'FNLT' && !isMilestone.value) {
       if (isMonthly.value) {
-        localTask.value.constraintDate = dayjs(val).add(1, 'month').startOf('month').format('YYYY-MM-DD')
+        localTask.value.constraintDate = displayMonthToExclusiveEnd(val)
       } else if (!isHourly.value) {
-        localTask.value.constraintDate = dayjs(val).add(1, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+        localTask.value.constraintDate = displayDateToExclusiveEnd(val)
       } else {
         localTask.value.constraintDate = val
       }

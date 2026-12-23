@@ -30,18 +30,131 @@ export const granularityToInputType = (granularity?: string): 'month' | 'datetim
   return granularity === 'monthly' ? 'month' : granularity === 'hourly' ? 'datetime-local' : 'date'
 }
 
+const ISO_DATE_PREFIX_PATTERN = /^(\d{4,})-(\d{2})(?:-(\d{2}))?(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/
+
+const padYear = (year: number): string => String(year).padStart(4, '0')
+const pad2 = (n: number): string => String(n).padStart(2, '0')
+
 /**
  * 日付・日時文字列を HTML input (month / date / datetime-local) 用の値に整形する。
- * TZ変換の介入を避けるため文字列スライスで正規化する。
+ * TZ変換の介入を避けるため文字列ベースで正規化する。
  */
 export const formatValueForDateInput = (
   value: string | undefined | null,
   inputType: 'month' | 'date' | 'datetime-local' = 'date',
 ): string => {
   if (!value) return ''
-  if (inputType === 'month') return value.slice(0, 7)
-  if (inputType === 'datetime-local') return value.replace(' ', 'T').slice(0, 16)
-  return value.slice(0, 10)
+  const normalized = value.replace(' ', 'T')
+  if (inputType === 'month') {
+    const match = /^(\d{4,}-\d{2})/.exec(normalized)
+    return match ? match[1] : normalized.slice(0, 7)
+  }
+  if (inputType === 'datetime-local') {
+    const match = /^(\d{4,}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(normalized)
+    return match ? match[1] : normalized.slice(0, 16)
+  }
+  const match = /^(\d{4,}-\d{2}-\d{2})/.exec(normalized)
+  return match ? match[1] : normalized.slice(0, 10)
+}
+
+/**
+ * YYYY-MM(-DD) 文字列の年月を deltaMonths だけ加減算し、その月の1日 (YYYY-MM-01) を返す。
+ * dayjs / new Date(year, ...) は 0〜99 年を 1900+year として解釈するため、直接算術計算する。
+ */
+export const shiftMonthStart = (value: string, deltaMonths: number): string => {
+  const match = ISO_DATE_PREFIX_PATTERN.exec(value)
+  if (!match) {
+    return dayjs(value).add(deltaMonths, 'month').startOf('month').format('YYYY-MM-DD')
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const totalMonths = year * 12 + (month - 1) + deltaMonths
+  if (totalMonths < 0) {
+    return `${padYear(year)}-${pad2(month)}-01`
+  }
+  const nextYear = Math.floor(totalMonths / 12)
+  const nextMonth = (totalMonths % 12) + 1
+  return `${padYear(nextYear)}-${pad2(nextMonth)}-01`
+}
+
+/**
+ * 月単位の半開区間終端（翌月1日など）を、表示・入力用の包含的終了月 (YYYY-MM-01) に変換する。
+ * 1日の場合は前月1日、2日以降の場合は同月1日を返す。
+ */
+export const exclusiveEndToDisplayMonth = (value: string): string => {
+  const match = ISO_DATE_PREFIX_PATTERN.exec(value)
+  if (!match) {
+    return dayjs(value).subtract(1, 'day').startOf('month').format('YYYY-MM-DD')
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3] ?? '1')
+  if (day > 1) {
+    return `${padYear(year)}-${pad2(month)}-01`
+  }
+  return shiftMonthStart(value, -1)
+}
+
+/**
+ * 月単位の表示・入力用の終了月 (YYYY-MM または YYYY-MM-01) を、半開区間終端（翌月1日 YYYY-MM-01）に変換する。
+ */
+export const displayMonthToExclusiveEnd = (value: string): string => {
+  return shiftMonthStart(value, 1)
+}
+
+/**
+ * YYYY-MM-DD 文字列を deltaDays 日だけ加減算して返す。
+ * Date#setUTCFullYear を使用することで 0〜99 年の 1900 年加算やローカルTZ/DST の影響を回避する。
+ */
+export const shiftDateStart = (value: string, deltaDays: number, withTime: boolean = false): string => {
+  const match = ISO_DATE_PREFIX_PATTERN.exec(value)
+  if (!match) {
+    const shifted = dayjs(value).add(deltaDays, 'day').startOf('day')
+    return shifted.format(withTime ? 'YYYY-MM-DDTHH:mm:ss' : 'YYYY-MM-DD')
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3] ?? '1')
+  const d = new Date(0)
+  d.setUTCFullYear(year, month - 1, day + deltaDays)
+  if (d.getUTCFullYear() < 0) {
+    const fallbackDate = `${padYear(year)}-${pad2(month)}-${pad2(day)}`
+    return withTime ? `${fallbackDate}T00:00:00` : fallbackDate
+  }
+  const datePart = `${padYear(d.getUTCFullYear())}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`
+  return withTime ? `${datePart}T00:00:00` : datePart
+}
+
+/**
+ * 日単位の半開区間終端を、表示・入力用の包含的終了日 (YYYY-MM-DD) に変換する。
+ * 時刻が 00:00（または時刻省略）の場合は前日、それ以外は同日を返す。
+ */
+export const exclusiveEndToDisplayDate = (value: string): string => {
+  const match = ISO_DATE_PREFIX_PATTERN.exec(value)
+  if (!match) {
+    const d = dayjs(value)
+    if (!d.isValid()) return value
+    if (d.hour() === 0 && d.minute() === 0) {
+      return d.subtract(1, 'day').format('YYYY-MM-DD')
+    }
+    return d.format('YYYY-MM-DD')
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3] ?? '1')
+  const hour = Number(match[4] ?? '0')
+  const minute = Number(match[5] ?? '0')
+  if (hour === 0 && minute === 0) {
+    return shiftDateStart(value, -1, false)
+  }
+  return `${padYear(year)}-${pad2(month)}-${pad2(day)}`
+}
+
+/**
+ * 日単位の表示・入力用の終了日 (YYYY-MM-DD) を、半開区間終端（翌日 00:00:00）に変換する。
+ */
+export const displayDateToExclusiveEnd = (value: string): string => {
+  return shiftDateStart(value, 1, true)
 }
 
 /** メールアドレス形式かどうかを判定する */
