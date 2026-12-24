@@ -402,7 +402,7 @@ paths:
     get:
       operationId: getProjectZip
       summary: ZIP形式でダウンロード
-      description: プロジェクトデータをZIP圧縮してBase64エンコードした文字列を返します。
+      description: プロジェクトデータ（軽量JSON）および添付画像ファイル（`images/`フォルダ）・スナップショットをZIP圧縮し、Base64エンコードした文字列を返します。
       tags: [Projects]
       responses:
         '200':

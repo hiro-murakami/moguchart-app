@@ -1,9 +1,9 @@
 import AdmZip, { type IZipEntry } from 'adm-zip'
 
-export const MAX_ZIP_COMPRESSED_BYTES = 50 * 1024 * 1024 // 50MB
-export const MAX_ZIP_ENTRIES = 500
-export const MAX_ZIP_SINGLE_ENTRY_BYTES = 50 * 1024 * 1024 // 50MB
-export const MAX_ZIP_TOTAL_UNCOMPRESSED_BYTES = 150 * 1024 * 1024 // 150MB
+export const MAX_ZIP_COMPRESSED_BYTES = 200 * 1024 * 1024 // 200MB
+export const MAX_ZIP_ENTRIES = 1000
+export const MAX_ZIP_SINGLE_ENTRY_BYTES = 150 * 1024 * 1024 // 150MB
+export const MAX_ZIP_TOTAL_UNCOMPRESSED_BYTES = 500 * 1024 * 1024 // 500MB
 
 export interface ZipSecurityLimits {
   maxCompressedBytes?: number
@@ -12,7 +12,7 @@ export interface ZipSecurityLimits {
   maxTotalUncompressedBytes?: number
 }
 
-const isSafeZipEntryName = (entryName: string): boolean => {
+export const isSafeZipEntryName = (entryName: string): boolean => {
   if (!entryName || entryName.length > 512) return false
   if (
     entryName.startsWith('/') ||

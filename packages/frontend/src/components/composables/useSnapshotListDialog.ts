@@ -1,5 +1,6 @@
 import type { SnapshotInfo } from '@functions/types/shared'
-import { listSnapshots, getSnapshotDownloadUrl, deleteSnapshot, loadSnapshot, restoreProject, updateSnapshot } from '@/modules/scripts'
+import { listSnapshots, exportSnapshotZip, deleteSnapshot, restoreProject, updateSnapshot } from '@/modules/scripts'
+import { downloadBlobFromStorage } from '@/modules/zipTransfer'
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAlert } from '@/composables/useAlert'
@@ -58,25 +59,15 @@ export const useSnapshotListDialog = (
     if (downloadingName.value) return
     downloadingName.value = item.name
     try {
-      const base64Data = await getSnapshotDownloadUrl({
+      const result = await exportSnapshotZip({
         projectId: props.projectId,
         snapshotName: item.name,
+        displayName: item.displayName,
       })
-      // Base64をBlobに変換してダウンロード
-      const binaryString = atob(base64Data)
-      const bytes = new Uint8Array(binaryString.length)
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i)
-      }
-      const blob = new Blob([bytes], { type: 'application/zip' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${item.displayName || item.name}.json.zip`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
+      await downloadBlobFromStorage(
+        result.storagePath,
+        result.fileName || `${item.displayName || item.name}.json.zip`,
+      )
     } catch (err) {
       console.error('Failed to download snapshot:', err)
       await alert({
@@ -219,14 +210,14 @@ export const useSnapshotListDialog = (
 
     restoringName.value = item.name
     try {
-      // スナップショットデータを取得
-      const snapshotData = await loadSnapshot({
-        projectId: props.projectId,
-        snapshotName: item.name,
+      // スナップショットからサーバー側で直接上書き復元（大容量データのブラウザ往復を回避）
+      await restoreProject({
+        snapshotRef: {
+          projectId: props.projectId,
+          snapshotName: item.name,
+        },
+        force: true,
       })
-
-      // 現在のプロジェクトに上書き復元
-      await restoreProject({ ...snapshotData, force: true })
 
       snackbar({
         message: 'スナップショットからプロジェクトを復元しました。',

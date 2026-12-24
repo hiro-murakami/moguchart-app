@@ -6,6 +6,21 @@ service firebase.storage {
       // スナップショット操作はすべて Cloud Functions (Admin SDK) 経由で行うためクライアント直接アクセスを拒否
       allow read, write: if false;
     }
+    match /temp/exports/{uid}/{fileName} {
+      // エクスポート用一時ZIPは作成者本人の個別取得(get)のみ許可（一覧列挙・クライアント書き込みは禁止）
+      allow get: if request.auth != null
+                 && request.auth.uid == uid
+                 && fileName.matches('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.json\\.zip$');
+      allow list, write: if false;
+    }
+    match /temp/imports/{uid}/{fileName} {
+      // インポート復元用一時ファイルは作成者本人の新規アップロード(create)のみ許可（最大200MB）
+      allow create: if request.auth != null
+                    && request.auth.uid == uid
+                    && request.resource.size < 200 * 1024 * 1024
+                    && fileName.matches('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.(zip|json)$');
+      allow read, update, delete: if false;
+    }
     match /images/{projectId}/{imageId} {
       // 一覧列挙 (list) を禁止し、個別メタデータ取得 (get) のみ認証済みユーザーに許可
       allow get: if request.auth != null;

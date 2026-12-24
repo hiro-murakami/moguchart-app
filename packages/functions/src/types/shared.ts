@@ -44,6 +44,9 @@ export type FunctionName =
   | 'upsertUser'
   | 'getGanttDataJson'
   | 'downloadProjectZip'
+  | 'exportProjectZip'
+  | 'exportSnapshotZip'
+  | 'deleteTempExport'
   | 'restoreProject'
   | 'selectTaskComments'
   | 'upsertTaskComment'
@@ -723,13 +726,50 @@ export interface GanttDataJson {
 /** プロジェクトとガントチャートデータを取得する関数の型 */
 export type GetGanttDataJson = (projectId: string, email?: string) => Promise<GanttDataJson>
 
-/** プロジェクトデータをzip圧縮してBase64で返す関数の型 */
+/** Cloud Storage 一時ファイル経由のZIPエクスポート結果 */
+export interface ExportZipResult {
+  /** Cloud Storage 上の一時ファイルパス (`temp/exports/{uid}/{uuid}.json.zip`) */
+  storagePath: string
+  /** ダウンロード時の推奨ファイル名 */
+  fileName: string
+  /** ZIPファイルのバイトサイズ */
+  sizeBytes: number
+}
+
+/** プロジェクトデータをzip圧縮してBase64で返す関数の型（REST API・後方互換用） */
 export type DownloadProjectZip = (projectId: string, email?: string) => Promise<string>
+
+/** プロジェクトデータをCloud Storage一時領域へストリーミングZIP出力しパスを返す関数の型 */
+export type ExportProjectZip = (
+  projectId: string,
+  email?: string,
+  authContext?: AuthContext,
+) => Promise<ExportZipResult>
+
+/** スナップショットZIPをCloud Storage一時領域へコピーしパスを返す関数の型 */
+export type ExportSnapshotZip = (
+  params: { projectId: string; snapshotName: string; displayName?: string },
+  email?: string,
+  authContext?: AuthContext,
+) => Promise<ExportZipResult>
+
+/** エクスポート完了後の一時ZIPファイルを削除する関数の型 */
+export type DeleteTempExport = (
+  storagePath: string,
+  email?: string,
+  authContext?: AuthContext,
+) => Promise<void>
 
 /** プロジェクトとガントチャートデータを復元する関数の型 */
 export type RestoreProject = (
-  data: (GanttDataJson | { zipBase64: string }) & { force?: boolean; newId?: boolean },
+  data: (
+    | GanttDataJson
+    | { zipBase64: string }
+    | { storagePath: string }
+    | { snapshotRef: { projectId: string; snapshotName: string } }
+  ) & { force?: boolean; newId?: boolean },
   email?: string,
+  authContext?: AuthContext,
 ) => Promise<string>
 
 /** スナップショット作成パラメータ */

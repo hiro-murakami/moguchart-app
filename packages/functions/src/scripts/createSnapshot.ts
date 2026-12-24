@@ -1,4 +1,3 @@
-import AdmZip from 'adm-zip'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
 import timezone from 'dayjs/plugin/timezone.js'
@@ -8,7 +7,7 @@ dayjs.extend(utc)
 dayjs.extend(timezone)
 import type { CreateSnapshot, ProjectAttribute } from '../types/shared.js'
 import { checkProjectPermission, getStorageBucket } from './common/commonFunctions.js'
-import { embedImagesAsBase64 } from './common/imageHelpers.js'
+import { pipeProjectZipToStorage, sanitizeArchiveBaseName } from './common/streamingZip.js'
 import getGanttDataJson from './getGanttDataJson.js'
 
 const createSnapshot: CreateSnapshot = async (params, email) => {
@@ -20,30 +19,14 @@ const createSnapshot: CreateSnapshot = async (params, email) => {
 
   await checkProjectPermission(projectId, email, 'editor')
 
-  // ガントチャート情報の取得（権限チェック含む）
+  // ガントチャート情報の取得（権限チェック含む・軽量JSONのまま保持）
   const ganttData = await getGanttDataJson(projectId, email)
 
-  // 画像URLをBase64 Data URLに変換して埋め込む
-  await embedImagesAsBase64(ganttData)
-
   const projectName = ganttData.project?.name || 'project'
+  const safeProjectName = sanitizeArchiveBaseName(projectName)
 
-  // JSON文字列化
-  const jsonString = JSON.stringify(ganttData, null, 2)
-  
-  // Zip圧縮 (メモリ上で作成)
-  const zip = new AdmZip()
-  const safeProjectName = projectName
-    .replace(/[\/\\:*?"<>|]/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/^_|_$/g, '')
-  const fileName = `${safeProjectName}_snapshot.json`
-  zip.addFile(fileName, Buffer.from(jsonString, 'utf8'))
-  const zipBuffer = zip.toBuffer()
-
-  // Storageへアップロード
+  // Storageへストリーミングアップロード
   const bucket = getStorageBucket()
-  
   const snapshotId = crypto.randomUUID()
   const storagePath = `snapshots/${projectId}/${snapshotId}.json.zip`
   const file = bucket.file(storagePath)
@@ -69,12 +52,15 @@ const createSnapshot: CreateSnapshot = async (params, email) => {
     }
   }
 
-  await file.save(zipBuffer, {
-    metadata: {
-      contentType: 'application/zip',
-      ...(customTime ? { customTime } : {}),
-      metadata: customMetadata,
-    },
+  await pipeProjectZipToStorage({
+    bucket,
+    destFile: file,
+    ganttData,
+    includeImages: false,
+    includeSnapshots: false,
+    jsonFileName: `${safeProjectName}_snapshot.json`,
+    customMetadata,
+    customTime,
   })
 
   return snapshotId

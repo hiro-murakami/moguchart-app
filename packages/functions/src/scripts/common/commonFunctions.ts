@@ -89,17 +89,28 @@ const buildAllowedCallableOrigins = (): string[] => {
   return origins
 }
 
+export interface FirebaseFunctionOptions {
+  memory?: functions.https.CallableOptions['memory']
+  timeoutSeconds?: number
+}
+
 /**
  * Firebase公開用の関数を返す
  * @param {FirebaseFunction} targetFunctions 実行する関数情報
+ * @param {FirebaseFunctionOptions} options メモリやタイムアウト等の実行オプション
  * @return {Function} プロキシ関数
  */
-export const setupFirebaseFunction = (targetFunctions: FirebaseFunction): Function => {
+export const setupFirebaseFunction = (
+  targetFunctions: FirebaseFunction,
+  options?: FirebaseFunctionOptions,
+): Function => {
   // FYI:onCallを使うことで、Authorizationヘッダに認証済みのトークンが設定されていることが自動でチェックできる
   return functions.https.onCall(
     {
       region: 'asia-northeast1',
       cors: buildAllowedCallableOrigins(),
+      ...(options?.memory ? { memory: options.memory } : {}),
+      ...(options?.timeoutSeconds ? { timeoutSeconds: options.timeoutSeconds } : {}),
     },
     async (data) => {
       const startedAt = Date.now()

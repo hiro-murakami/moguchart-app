@@ -1,13 +1,15 @@
 import {
   deleteProject as deleteProjectScript,
+  deleteTempExport,
   duplicateProject as duplicateProjectScript,
-  downloadProjectZip,
+  exportProjectZip,
   restoreProject as restoreProjectScript,
   upsertProject as upsertProjectScript,
   upsertGanttRow,
   upsertGanttTasks,
   selectGanttChart,
 } from '@/modules/scripts'
+import { downloadBlobFromStorage, uploadRestoreFileToStorage } from '@/modules/zipTransfer'
 import { useConfirm } from '@/composables/useConfirm'
 import { useSnackbar } from '@/composables/useSnackbar'
 import type { Project, ProjectGranularity, GanttTask, TaskAttribute } from '@functions/types/shared'
@@ -366,38 +368,14 @@ export const useProjectListDialog = (
     isProjectDetailDialogVisible.value = true
   }
 
-  const readRestoreData = async (file: File) => {
-    const isZip = file.name.endsWith('.zip')
-    if (isZip) {
-      // zipファイルの場合はBase64に変換してバックエンドで展開
-      const zipBase64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => {
-          const result = reader.result as string
-          const base64 = result.split(',')[1] || ''
-          resolve(base64)
-        }
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
-      return { zipBase64 }
-    } else {
-      // JSONファイルの場合は従来通りパース
-      const text = await file.text()
-      const data = JSON.parse(text)
-      if (!data.project || !data.rows) {
-        throw new Error('Invalid backup file format')
-      }
-      return data
-    }
-  }
-
   const restoreProjectFromFile = async (file: File) => {
     restoring.value = true
+    let uploadedStoragePath: string | null = null
     try {
-      const data = await readRestoreData(file)
+      uploadedStoragePath = await uploadRestoreFileToStorage(file)
 
-      await restoreProjectScript(data)
+      await restoreProjectScript({ storagePath: uploadedStoragePath })
+      uploadedStoragePath = null
 
       snackbar({
         message: 'プロジェクトを復元しました。',
@@ -406,7 +384,7 @@ export const useProjectListDialog = (
       await fetchProjects()
     } catch (e: any) {
       console.error(e)
-      if (e.message.includes('PROJECT_EXISTS')) {
+      if (uploadedStoragePath && typeof e?.message === 'string' && e.message.includes('PROJECT_EXISTS')) {
         const result = await confirm({
           title: 'プロジェクトの復元',
           message: '同じIDを持つプロジェクトが既に存在します。<br>どのように復元しますか？',
@@ -418,9 +396,9 @@ export const useProjectListDialog = (
 
         if (result === 'overwrite' || result === 'newId') {
           try {
-            const data = await readRestoreData(file)
             const options = result === 'overwrite' ? { force: true } : { newId: true }
-            await restoreProjectScript({ ...data, ...options })
+            await restoreProjectScript({ storagePath: uploadedStoragePath, ...options })
+            uploadedStoragePath = null
             snackbar({
               message: 'プロジェクトを復元しました。',
               color: 'success',
@@ -435,6 +413,10 @@ export const useProjectListDialog = (
             })
             return
           }
+        } else {
+          // キャンセル時は一時アップロードファイルを即時削除
+          deleteTempExport(uploadedStoragePath).catch(() => {})
+          uploadedStoragePath = null
         }
         return // キャンセル時
       }
@@ -451,22 +433,8 @@ export const useProjectListDialog = (
     downloading.value = true
 
     try {
-      const base64Data = await downloadProjectZip(project.id)
-      // Base64をBlobに変換してダウンロード
-      const binaryString = atob(base64Data)
-      const bytes = new Uint8Array(binaryString.length)
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i)
-      }
-      const blob = new Blob([bytes], { type: 'application/zip' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${project.name}.json.zip`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
+      const result = await exportProjectZip(project.id)
+      await downloadBlobFromStorage(result.storagePath, result.fileName || `${project.name}.json.zip`)
     } catch (e) {
       console.error(e)
       snackbar({

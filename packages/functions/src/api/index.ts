@@ -58,6 +58,7 @@ app.use(errorHandler)
 export const api = functions.https.onRequest(
   {
     region: 'asia-northeast1',
+    memory: '512MiB',
     // 外部アプリ向けなので全オリジンを許可
     cors: true,
   },

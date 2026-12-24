@@ -8,6 +8,13 @@ cat > /tmp/lifecycle.json << 'EOF'
         "daysSinceCustomTime": 0,
         "matchesPrefix": ["snapshots/"]
       }
+    },
+    {
+      "action": { "type": "Delete" },
+      "condition": {
+        "age": 1,
+        "matchesPrefix": ["temp/"]
+      }
     }
   ]
 }

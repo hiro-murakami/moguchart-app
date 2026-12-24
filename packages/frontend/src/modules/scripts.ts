@@ -23,6 +23,10 @@ import type {
   User,
   GetGanttDataJson,
   DownloadProjectZip,
+  ExportProjectZip,
+  ExportSnapshotZip,
+  DeleteTempExport,
+  ExportZipResult,
   RestoreProject,
   CreateSnapshot,
   LoadSnapshot,
@@ -44,8 +48,19 @@ import type {
 import { VERSION } from '@functions/types/shared'
 import { httpsCallable } from 'firebase/functions'
 
-const callFunction = async <T>(name: FunctionName, param = {}) => {
-  const callable = httpsCallable<FunctionParam, FunctionResult>(functions, 'gantt-functions')
+const HEAVY_FUNCTION_TIMEOUT_MS = 300_000
+
+const invokeCallable = async <T>(
+  callableName: string,
+  name: FunctionName,
+  param = {},
+  timeout?: number,
+) => {
+  const callable = httpsCallable<FunctionParam, FunctionResult>(
+    functions,
+    callableName,
+    timeout ? { timeout } : undefined,
+  )
 
   try {
     const result = await callable({ name, param })
@@ -69,6 +84,14 @@ const callFunction = async <T>(name: FunctionName, param = {}) => {
     })
     throw error
   }
+}
+
+const callFunction = <T>(name: FunctionName, param = {}) => {
+  return invokeCallable<T>('gantt-functions', name, param)
+}
+
+const callHeavyFunction = <T>(name: FunctionName, param = {}) => {
+  return invokeCallable<T>('gantt-heavy', name, param, HEAVY_FUNCTION_TIMEOUT_MS)
 }
 
 export const selectProjects: SelectProjects = () => {
@@ -136,19 +159,31 @@ export const getGanttDataJson: GetGanttDataJson = (projectId) => {
 }
 
 export const downloadProjectZip: DownloadProjectZip = (projectId) => {
-  return callFunction<string>('downloadProjectZip', projectId)
+  return callHeavyFunction<string>('downloadProjectZip', projectId)
+}
+
+export const exportProjectZip: ExportProjectZip = (projectId) => {
+  return callHeavyFunction<ExportZipResult>('exportProjectZip', projectId)
+}
+
+export const exportSnapshotZip: ExportSnapshotZip = (params) => {
+  return callHeavyFunction<ExportZipResult>('exportSnapshotZip', params)
+}
+
+export const deleteTempExport: DeleteTempExport = (storagePath) => {
+  return callHeavyFunction<void>('deleteTempExport', storagePath)
 }
 
 export const restoreProject: RestoreProject = (data) => {
-  return callFunction<string>('restoreProject', data)
+  return callHeavyFunction<string>('restoreProject', data)
 }
 
 export const createSnapshot: CreateSnapshot = (params) => {
-  return callFunction<string>('createSnapshot', params)
+  return callHeavyFunction<string>('createSnapshot', params)
 }
 
 export const loadSnapshot: LoadSnapshot = (params) => {
-  return callFunction<GanttDataJson>('loadSnapshot', params)
+  return callHeavyFunction<GanttDataJson>('loadSnapshot', params)
 }
 
 export const selectTaskComments: SelectTaskComments = (taskId) => {
@@ -180,7 +215,7 @@ export const listSnapshots: ListSnapshots = (projectId) => {
 }
 
 export const getSnapshotDownloadUrl: GetSnapshotDownloadUrl = (params) => {
-  return callFunction<string>('getSnapshotDownloadUrl', params)
+  return callHeavyFunction<string>('getSnapshotDownloadUrl', params)
 }
 
 export const deleteSnapshot: DeleteSnapshot = (params) => {

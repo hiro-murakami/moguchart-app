@@ -24,13 +24,14 @@ import {
   loadSnapshot,
   listSnapshots,
   selectComments,
-  downloadProjectZip,
+  exportProjectZip,
   upsertUser,
   selectProjectUsers,
 } from '@/modules/scripts'
 import { db } from '@/firebase'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { useAlert } from '@/composables/useAlert'
+import { downloadBlobFromStorage } from '@/modules/zipTransfer'
 import { useUndoRedo } from '@/composables/useUndoRedo'
 import { useCollaboration } from '@/composables/useCollaboration'
 import type { ActivityLogEntry } from '@/composables/useCollaboration'
@@ -2063,21 +2064,8 @@ export const useGanttChartView = () => {
   const exportAsZip = async (projectId: string, projectName: string) => {
     setIsLoading(true)
     try {
-      const base64Data = await downloadProjectZip(projectId)
-      const binaryString = atob(base64Data)
-      const bytes = new Uint8Array(binaryString.length)
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i)
-      }
-      const blob = new Blob([bytes], { type: 'application/zip' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${projectName}.json.zip`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
+      const result = await exportProjectZip(projectId)
+      await downloadBlobFromStorage(result.storagePath, result.fileName || `${projectName}.json.zip`)
     } catch (e: any) {
       console.error(e)
       alert({
