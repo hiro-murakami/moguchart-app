@@ -1,35 +1,6 @@
 import type { DeleteProjectImages } from '../types/shared.js'
-import { checkProjectPermission, getStorageBucket } from './common/commonFunctions.js'
-
-const IMAGE_STORAGE_PATH_REGEX =
-  /^images\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([^/\\\0]+)$/i
-
-const extractSafeImageTarget = (url: string): { projectId: string; storagePath: string } | null => {
-  if (typeof url !== 'string' || !url) return null
-
-  let candidatePath: string | null = null
-  const pathMatch = url.match(/\/o\/([^?]+)/)
-  if (pathMatch?.[1]) {
-    try {
-      candidatePath = decodeURIComponent(pathMatch[1])
-    } catch {
-      return null
-    }
-  } else if (url.startsWith('images/')) {
-    candidatePath = url
-  }
-
-  if (!candidatePath || candidatePath.includes('..')) return null
-
-  const match = candidatePath.match(IMAGE_STORAGE_PATH_REGEX)
-  if (!match?.[1] || !match?.[2]) return null
-  if (match[2] === '.' || match[2] === '..') return null
-
-  return {
-    projectId: match[1],
-    storagePath: candidatePath,
-  }
-}
+import { checkProjectPermission, getStorageBucket, prisma } from './common/commonFunctions.js'
+import { collectReferencedProjectImagePaths, extractSafeImageTarget } from './common/imageHelpers.js'
 
 const deleteProjectImages: DeleteProjectImages = async (urls, email) => {
   if (!email) {
@@ -53,20 +24,52 @@ const deleteProjectImages: DeleteProjectImages = async (urls, email) => {
 
   if (pathsByProject.size === 0) return
 
-  // 対象となる全プロジェクトについて editor 以上の権限を検証してから削除を実行
+  // 対象となる全プロジェクトについて editor 以上の権限を検証してから参照確認・削除を実行
   for (const projectId of pathsByProject.keys()) {
     await checkProjectPermission(projectId, email, 'editor')
   }
 
-  const bucket = getStorageBucket()
-  const deletePromises: Promise<unknown>[] = []
-  for (const storagePaths of pathsByProject.values()) {
-    for (const storagePath of storagePaths) {
-      deletePromises.push(bucket.file(storagePath).delete({ ignoreNotFound: true }))
-    }
-  }
+  // 各プロジェクトの現行 DB データでまだ参照されている画像を除外し、参照数 0 の画像のみ削除対象とする
+  const pathsToDeleteByProject = await Promise.all(
+    Array.from(pathsByProject.entries()).map(async ([projectId, candidatePaths]) => {
+      const [project, rows, tasks] = await Promise.all([
+        prisma.project.findUnique({
+          where: { id: projectId },
+          select: { attribute: true },
+        }),
+        prisma.ganttRow.findMany({
+          where: { projectId },
+          select: { attribute: true },
+        }),
+        prisma.ganttTask.findMany({
+          where: { row: { projectId } },
+          select: { attribute: true },
+        }),
+      ])
 
-  await Promise.all(deletePromises)
+      const referencedPaths = collectReferencedProjectImagePaths(projectId, {
+        rows,
+        tasks,
+        projectAttribute: project?.attribute,
+      })
+
+      const unreferenced: string[] = []
+      for (const storagePath of candidatePaths) {
+        if (!referencedPaths.has(storagePath)) {
+          unreferenced.push(storagePath)
+        }
+      }
+      return unreferenced
+    }),
+  )
+
+  const unreferencedPaths = pathsToDeleteByProject.flat()
+  if (unreferencedPaths.length === 0) return
+
+  const bucket = getStorageBucket()
+  await Promise.all(
+    unreferencedPaths.map((storagePath) => bucket.file(storagePath).delete({ ignoreNotFound: true })),
+  )
 }
 
 export default deleteProjectImages

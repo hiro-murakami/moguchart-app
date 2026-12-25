@@ -12,7 +12,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
-  (e: 'save', imageUrls: string[]): void
+  (e: 'save', imageUrls: string[], removedImageUrls: string[]): void
 }>()
 
 const isVisible = computed({
@@ -264,13 +264,17 @@ const removeImage = (index: number) => {
   imageUrls.value.splice(index, 1)
 }
 
-const handleSave = async () => {
-  // 削除予定の画像を Storage から一括削除
-  await deleteImagesFromStorage(pendingDeletions.value)
+const handleSave = () => {
+  const nextImageUrls = [...imageUrls.value]
+  const remainingSet = new Set(nextImageUrls)
+  // Storage 削除は親側での DB 保存完了後に実行し、他タスクからの参照チェックを正しく行う
+  const removedImageUrls = Array.from(
+    new Set(pendingDeletions.value.filter((url) => !remainingSet.has(url))),
+  )
   pendingDeletions.value = []
   newlyUploaded.value = []
 
-  emit('save', [...imageUrls.value])
+  emit('save', nextImageUrls, removedImageUrls)
   isVisible.value = false
 }
 

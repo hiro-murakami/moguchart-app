@@ -42,7 +42,7 @@ export const _upsertProject = async (
   prismaClient: PrismaTransactionClient,
   project: Parameters<UpsertProject>[0],
   email?: string,
-  options?: { forceCreate?: boolean },
+  options?: { forceCreate?: boolean; newId?: string },
 ) => {
   if (!email) {
     throw new Error('Permission denied')
@@ -87,7 +87,7 @@ export const _upsertProject = async (
     // 新規作成: サーバー側で常に新しいUUIDを採番し、許可されたフィールドのみ保存（Mass Assignment防止）
     const result = await prismaClient.project.create({
       data: {
-        id: crypto.randomUUID(),
+        id: options?.newId || crypto.randomUUID(),
         name: project.name,
         start: startDate,
         end: endDate,

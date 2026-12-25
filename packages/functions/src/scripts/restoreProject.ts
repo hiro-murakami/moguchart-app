@@ -18,6 +18,7 @@ import {
 import {
   IMAGE_MIME_TO_EXT,
   MAX_IMAGE_BYTES,
+  buildStorageDownloadUrl,
   extractStoragePathFromUrl,
   resolveSafeImageMimeType,
 } from './common/imageHelpers.js'
@@ -51,16 +52,6 @@ const isValidTempImportPath = (storagePath: string, uid: string): boolean => {
 // UUID v4 形式かどうかを判定するヘルパー
 const isUUID = (value: string): boolean => {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
-}
-
-// Firebase Storage のダウンロード URL を構築するヘルパー
-const buildDownloadUrl = (bucketName: string, storagePath: string, token: string): string => {
-  const emulatorHost = process.env.FIREBASE_STORAGE_EMULATOR_HOST || process.env.STORAGE_EMULATOR_HOST
-  const encodedPath = encodeURIComponent(storagePath)
-  if (emulatorHost) {
-    return `http://${emulatorHost}/v0/b/${bucketName}/o/${encodedPath}?alt=media&token=${token}`
-  }
-  return `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodedPath}?alt=media&token=${token}`
 }
 
 // 依存関係の ID を書き換えるためのヘルパー
@@ -282,7 +273,7 @@ const restoreImagesFromZip = async (
       })
       await pipeline(readStream, writeStream)
       uploadedPaths.push(storagePath)
-      urlMap.set(origFileName, buildDownloadUrl(bucket.name, storagePath, downloadToken))
+      urlMap.set(origFileName, buildStorageDownloadUrl(bucket.name, storagePath, downloadToken))
     } catch (imgErr) {
       console.warn(`[restoreProject] Failed to restore image ${origFileName}:`, imgErr)
       try {
@@ -345,7 +336,7 @@ const restoreDataUrlImages = async (
         })
 
         uploadedPaths.push(storagePath)
-        urlMap.set(dataUrl, buildDownloadUrl(bucket.name, storagePath, downloadToken))
+        urlMap.set(dataUrl, buildStorageDownloadUrl(bucket.name, storagePath, downloadToken))
       }),
     )
   }

@@ -5131,7 +5131,7 @@ export const useGanttChartView = () => {
     isImageDialogVisible.value = true
   }
 
-  const handleSaveTaskImages = async (imageUrls: string[]) => {
+  const handleSaveTaskImages = async (imageUrls: string[], removedImageUrls: string[] = []) => {
     const taskId = imageDialogTaskId.value
     if (!taskId) return
 
@@ -5155,17 +5155,18 @@ export const useGanttChartView = () => {
     }
 
     await upsertGanttTasks([data])
+    if (removedImageUrls.length > 0) {
+      deleteImagesFromStorage(removedImageUrls) // DB更新後に参照チェック付きで非同期削除
+    }
     await loadData(projectId.value, { silent: true })
   }
 
-  const handleSaveRowImages = async (imageUrls: string[]) => {
+  const handleSaveRowImages = async (imageUrls: string[], removedImageUrls: string[] = []) => {
     const rowId = imageDialogTaskId.value
     if (!rowId) return
 
     const row = rows.value.find((r) => String(r.id) === rowId)
     if (!row) return
-
-    const rowAttr = (row as any).attribute as RowAttribute | undefined
 
     await upsertGanttRow({
       id: Number(rowId),
@@ -5180,15 +5181,18 @@ export const useGanttChartView = () => {
       tasks: [],
     })
 
+    if (removedImageUrls.length > 0) {
+      deleteImagesFromStorage(removedImageUrls) // DB更新後に参照チェック付きで非同期削除
+    }
     await loadData(projectId.value, { silent: true })
     publishEditEvent('row_upsert', { targetName: row.name })
   }
 
-  const handleSaveImages = async (imageUrls: string[]) => {
+  const handleSaveImages = async (imageUrls: string[], removedImageUrls: string[] = []) => {
     if (imageDialogTargetType.value === 'row') {
-      await handleSaveRowImages(imageUrls)
+      await handleSaveRowImages(imageUrls, removedImageUrls)
     } else {
-      await handleSaveTaskImages(imageUrls)
+      await handleSaveTaskImages(imageUrls, removedImageUrls)
     }
   }
 
