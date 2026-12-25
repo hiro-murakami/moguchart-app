@@ -98,7 +98,7 @@ import * as holiday_jp from '@holiday-jp/holiday_jp'
 import * as moguchart from '@mogura/moguchart-core'
 import type { GanttChartInstance } from '@mogura/moguchart-vue'
 import type { ExcelExportColumn } from '@mogura/moguchart-plugin-excel'
-import { debounce, isEqual } from 'lodash'
+import { cloneDeep, debounce, isEqual } from 'lodash'
 import { storeToRefs } from 'pinia'
 import { computed, inject, nextTick, ref, watch, watchEffect, type Ref } from 'vue'
 
@@ -641,7 +641,6 @@ export const useGanttChartView = () => {
   watch(baseRowHeaderWidth, (newValue) => {
     saveProjectSettings({
       baseRowHeaderWidth: newValue,
-      rowHeaderWidth: effectiveRowHeaderWidth.value,
     })
   })
 
@@ -794,12 +793,14 @@ export const useGanttChartView = () => {
     basePxPerDay.value = resolved.basePxPerDay
     basePxPerMonth.value = resolved.basePxPerMonth
     basePxPerHour.value = resolved.basePxPerHour
+    baseRowHeaderWidth.value = resolved.baseRowHeaderWidth
     initialZoomPercent.value = resolved.zoomPercent
     zoomPercent.value = resolved.zoomPercent
     gridEnabled.value = resolved.gridEnabled
     gridEditable.value = resolved.gridEditable
     gridShowFooter.value = resolved.gridShowFooter
     gridColumns.value = [...resolved.gridColumns]
+    gridColumnWidths.value = { ...resolved.gridColumnWidths }
     showHiddenRows.value = resolved.showHiddenRows
     showCurrentTimeLine.value = resolved.showCurrentTimeLine
     showQuarters.value = resolved.showQuarters
@@ -812,10 +813,20 @@ export const useGanttChartView = () => {
     showMinimap.value = resolved.showMinimap
     minimapOpacity.value = resolved.minimapOpacity
 
-    // zoomPercent の値が同じで watch が発火しない場合でもチャート側と同期を保つ
+    // zoomPercent / baseRowHeaderWidth の値が同じで watch が発火しない場合でもチャート側と同期を保つ
     const chart = ganttChartRef.value
+    const el = chart?.element
+    if (el && !resolved.gridEnabled) {
+      el.baseRowHeaderWidth = resolved.baseRowHeaderWidth
+    }
     if (chart && typeof chart.getZoomPercent === 'function' && chart.getZoomPercent() !== resolved.zoomPercent) {
       chart.zoomToPercent(resolved.zoomPercent)
+    }
+    if (el && !resolved.gridEnabled) {
+      el.baseRowHeaderWidth = resolved.baseRowHeaderWidth
+      el.currentRowHeaderWidth = el.effectiveRowHeaderWidth
+      ;(el as any)._userResizedHeaderWidth = el.currentRowHeaderWidth
+      ;(el as any).currentGridScrollLeft = 0
     }
 
     nextTick(() => {
@@ -828,16 +839,7 @@ export const useGanttChartView = () => {
    */
   const applyPersonalNonDisplaySettings = (settings?: ProjectSettings) => {
     restoringSettingsDepth++
-    if (settings?.baseRowHeaderWidth) {
-      baseRowHeaderWidth.value = settings.baseRowHeaderWidth
-    } else if (settings?.rowHeaderWidth) {
-      baseRowHeaderWidth.value = settings.rowHeaderWidth
-    } else {
-      baseRowHeaderWidth.value = DEFAULT_ROW_HEADER_WIDTH
-    }
-
     gridColumnOrder.value = normalizeGridColumnOrder(settings?.gridColumnOrder)
-    gridColumnWidths.value = settings?.gridColumnWidths ? { ...settings.gridColumnWidths } : {}
     selectedFilterLabelNames.value = settings?.selectedLabels ? [...settings.selectedLabels] : []
     readonlyMode.value = settings?.readonlyMode ?? false
     minimapWidth.value =
@@ -880,7 +882,7 @@ export const useGanttChartView = () => {
 
         lastRestoredContextKey = contextKey
         lastAppliedDefaultsProjectId = loadedProjectId === newProjectId ? newProjectId : ''
-        lastAppliedProjectDefaults = matchedProjectDefaults ? { ...matchedProjectDefaults } : undefined
+        lastAppliedProjectDefaults = matchedProjectDefaults ? cloneDeep(matchedProjectDefaults) : undefined
 
         applyResolvedDisplaySettings(resolveDisplaySettings(userSettings, matchedProjectDefaults))
         applyPersonalNonDisplaySettings(userSettings)
@@ -893,7 +895,7 @@ export const useGanttChartView = () => {
         (lastAppliedDefaultsProjectId !== newProjectId || !isEqual(lastAppliedProjectDefaults, matchedProjectDefaults))
       ) {
         lastAppliedDefaultsProjectId = newProjectId
-        lastAppliedProjectDefaults = matchedProjectDefaults ? { ...matchedProjectDefaults } : undefined
+        lastAppliedProjectDefaults = matchedProjectDefaults ? cloneDeep(matchedProjectDefaults) : undefined
         applyResolvedDisplaySettings(resolveDisplaySettings(userSettings, matchedProjectDefaults))
       }
     },
@@ -6756,10 +6758,12 @@ export const useGanttChartView = () => {
     gridEditable: gridEditable.value,
     gridShowFooter: gridShowFooter.value,
     gridColumns: [...gridColumns.value],
+    gridColumnWidths: { ...gridColumnWidths.value },
     zoomPercent: zoomPercent.value,
     basePxPerDay: basePxPerDay.value,
     basePxPerMonth: basePxPerMonth.value,
     basePxPerHour: basePxPerHour.value,
+    baseRowHeaderWidth: baseRowHeaderWidth.value,
     baseBarHeight: baseBarHeight.value,
     barShadowLevel: barShadowLevel.value,
     barLabelPosition: barLabelPosition.value,
@@ -6854,7 +6858,7 @@ export const useGanttChartView = () => {
       }
       // updateProject 直後の watch で旧ユーザー設定が一時的に復元されるのを防ぐため同期済みマークを先行更新
       lastAppliedDefaultsProjectId = projectId.value
-      lastAppliedProjectDefaults = { ...defaultDisplaySettings }
+      lastAppliedProjectDefaults = cloneDeep(defaultDisplaySettings)
       await projectStore.updateProject(updatedProject)
       await clearCurrentUserDisplayOverrides()
       snackbar({

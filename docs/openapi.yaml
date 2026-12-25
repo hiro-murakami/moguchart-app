@@ -1797,6 +1797,11 @@ components:
           items:
             type: string
           description: マルチカラムグリッドで表示するカラムIDの配列
+        gridColumnWidths:
+          type: object
+          additionalProperties:
+            type: number
+          description: マルチカラムグリッドの各カラム幅（columnId -> px）
         zoomPercent:
           type: number
           minimum: 50
@@ -1811,6 +1816,9 @@ components:
         basePxPerHour:
           type: number
           description: 基準カレンダー幅（1時間あたりのpx数・時間単位表示時）
+        baseRowHeaderWidth:
+          type: number
+          description: 基準行ヘッダーの幅（px・倍率100%基準）
         baseBarHeight:
           type: number
           description: 基準ガントバーの高さ（px）
@@ -2319,6 +2327,9 @@ components:
         rowHeaderWidth:
           type: number
           description: 行ヘッダーの幅 (px)
+        baseRowHeaderWidth:
+          type: number
+          description: 基準行ヘッダーの幅 (px・倍率100%基準)
         barHeight:
           type: number
           description: ガントバーの高さ (px)

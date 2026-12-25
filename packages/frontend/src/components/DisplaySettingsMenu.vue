@@ -755,7 +755,7 @@ const currentTheme = computed({
 
         <div v-if="isOwner" class="d-flex align-center mt-2" style="gap: 6px">
           <v-tooltip
-            text="現在の表示項目・サイズ設定をこのプロジェクトのデフォルト値として保存します（テーマ・読み取り専用モードは除く）"
+            text="現在の表示項目・サイズ設定・行ヘッダー幅をこのプロジェクトのデフォルト値として保存します（テーマ・読み取り専用モードは除く）"
             location="top"
           >
             <template #activator="{ props: tooltipProps }">

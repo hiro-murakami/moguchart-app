@@ -3,6 +3,7 @@ import {
   DEFAULT_PX_PER_DAY,
   DEFAULT_PX_PER_HOUR,
   DEFAULT_PX_PER_MONTH,
+  DEFAULT_ROW_HEADER_WIDTH,
   ZOOM_PERCENT,
 } from '@/modules/constants'
 import type {
@@ -49,10 +50,12 @@ export interface ResolvedDisplaySettings {
   gridEditable: boolean
   gridShowFooter: boolean
   gridColumns: string[]
+  gridColumnWidths: Record<string, number>
   zoomPercent: number
   basePxPerDay: number
   basePxPerMonth: number
   basePxPerHour: number
+  baseRowHeaderWidth: number
   baseBarHeight: number
   barShadowLevel: BarShadowLevel
   barLabelPosition: BarLabelPosition
@@ -71,10 +74,12 @@ export const SYSTEM_DEFAULT_DISPLAY_SETTINGS: Readonly<ResolvedDisplaySettings> 
   gridEditable: true,
   gridShowFooter: false,
   gridColumns: [...DEFAULT_GRID_COLUMNS],
+  gridColumnWidths: {},
   zoomPercent: ZOOM_PERCENT.default,
   basePxPerDay: DEFAULT_PX_PER_DAY,
   basePxPerMonth: DEFAULT_PX_PER_MONTH,
   basePxPerHour: DEFAULT_PX_PER_HOUR,
+  baseRowHeaderWidth: DEFAULT_ROW_HEADER_WIDTH,
   baseBarHeight: DEFAULT_BAR_HEIGHT,
   barShadowLevel: 'medium',
   barLabelPosition: 'inside',
@@ -94,10 +99,12 @@ export const DISPLAY_SETTING_KEYS: readonly (keyof ProjectDefaultDisplaySettings
   'gridEditable',
   'gridShowFooter',
   'gridColumns',
+  'gridColumnWidths',
   'zoomPercent',
   'basePxPerDay',
   'basePxPerMonth',
   'basePxPerHour',
+  'baseRowHeaderWidth',
   'baseBarHeight',
   'barShadowLevel',
   'barLabelPosition',
@@ -108,6 +115,9 @@ const LEGACY_DISPLAY_OVERRIDE_KEYS: readonly (keyof ProjectSettings)[] = [
   'pxPerDay',
   'pxPerMonth',
   'pxPerHour',
+  'rowHeaderWidth',
+  'gridRowHeaderWidth',
+  'baseGridRowHeaderWidth',
   'barHeight',
   'showBarShadow',
 ]
@@ -121,8 +131,18 @@ const ALL_USER_DISPLAY_KEYS_TO_STRIP: readonly (keyof ProjectSettings)[] = [
 
 const VALID_GRID_COLUMN_SET = new Set<string>(ALL_GRID_COLUMN_IDS)
 
+const CANONICAL_GRID_COLUMN_ALIAS: Readonly<Record<string, string>> = {
+  startMonth: 'startDate',
+  startDateTime: 'startDate',
+  endMonth: 'endDate',
+  endDateTime: 'endDate',
+}
+
 const isValidPositiveNumber = (val: unknown): val is number =>
   typeof val === 'number' && Number.isFinite(val) && val > 0
+
+const isValidRowHeaderWidth = (val: unknown): val is number =>
+  typeof val === 'number' && Number.isFinite(val) && val >= 50
 
 const isValidZoomPercent = (val: unknown): val is number =>
   typeof val === 'number' && Number.isFinite(val) && val >= ZOOM_PERCENT.min && val <= ZOOM_PERCENT.max
@@ -184,13 +204,42 @@ export const normalizeGridColumns = (
 }
 
 /**
+ * マルチカラムグリッドの各カラム幅マップを正規化する（有効IDのみ・エイリアス統合・正の整数px）
+ */
+export const normalizeGridColumnWidths = (
+  widths?: Record<string, number> | null,
+): Record<string, number> => {
+  const result: Record<string, number> = {}
+  if (!widths || typeof widths !== 'object' || Array.isArray(widths)) {
+    return result
+  }
+  for (const [rawId, rawWidth] of Object.entries(widths)) {
+    const canonicalId = CANONICAL_GRID_COLUMN_ALIAS[rawId] ?? rawId
+    if (!VALID_GRID_COLUMN_SET.has(canonicalId)) continue
+    if (!isValidPositiveNumber(rawWidth)) continue
+    // 正規IDのエントリが明示的に存在する場合はそれを優先し、エイリアスは未登録時のみ補完
+    if (rawId === canonicalId || result[canonicalId] === undefined) {
+      result[canonicalId] = Math.round(rawWidth)
+    }
+  }
+  return result
+}
+
+/**
  * プロジェクトにデフォルト表示設定が1項目以上定義されているか判定する
  */
 export const hasProjectDefaultDisplaySettings = (
   projectDefaults?: ProjectDefaultDisplaySettings | null,
 ): boolean => {
   if (!projectDefaults || typeof projectDefaults !== 'object') return false
-  return DISPLAY_SETTING_KEYS.some((key) => projectDefaults[key] !== undefined)
+  return DISPLAY_SETTING_KEYS.some((key) => {
+    const val = projectDefaults[key]
+    if (val === undefined) return false
+    if (key === 'gridColumnWidths') {
+      return Object.keys(normalizeGridColumnWidths(val as Record<string, number>)).length > 0
+    }
+    return true
+  })
 }
 
 /**
@@ -218,6 +267,7 @@ export const resolveEffectiveDisplayDefaults = (
       Array.isArray(p?.gridColumns) && p.gridColumns.length > 0
         ? normalizeGridColumns(p.gridColumns)
         : [...SYSTEM_DEFAULT_DISPLAY_SETTINGS.gridColumns],
+    gridColumnWidths: normalizeGridColumnWidths(p?.gridColumnWidths),
     zoomPercent: isValidZoomPercent(p?.zoomPercent)
       ? p.zoomPercent
       : SYSTEM_DEFAULT_DISPLAY_SETTINGS.zoomPercent,
@@ -230,6 +280,9 @@ export const resolveEffectiveDisplayDefaults = (
     basePxPerHour: isValidPositiveNumber(p?.basePxPerHour)
       ? p.basePxPerHour
       : SYSTEM_DEFAULT_DISPLAY_SETTINGS.basePxPerHour,
+    baseRowHeaderWidth: isValidRowHeaderWidth(p?.baseRowHeaderWidth)
+      ? Math.round(p.baseRowHeaderWidth)
+      : SYSTEM_DEFAULT_DISPLAY_SETTINGS.baseRowHeaderWidth,
     baseBarHeight: isValidPositiveNumber(p?.baseBarHeight)
       ? p.baseBarHeight
       : SYSTEM_DEFAULT_DISPLAY_SETTINGS.baseBarHeight,
@@ -274,6 +327,12 @@ export const resolveDisplaySettings = (
       ? userSettings.pxPerHour
       : defaults.basePxPerHour
 
+  const baseRowHeaderWidth = isValidRowHeaderWidth(userSettings.baseRowHeaderWidth)
+    ? Math.round(userSettings.baseRowHeaderWidth)
+    : isValidRowHeaderWidth(userSettings.rowHeaderWidth)
+      ? Math.round(userSettings.rowHeaderWidth)
+      : defaults.baseRowHeaderWidth
+
   const baseBarHeight = isValidPositiveNumber(userSettings.baseBarHeight)
     ? userSettings.baseBarHeight
     : allowLegacyPxFallback && isValidPositiveNumber(userSettings.barHeight)
@@ -295,6 +354,12 @@ export const resolveDisplaySettings = (
         })
       : [...defaults.gridColumns]
 
+  const userGridColumnWidths = normalizeGridColumnWidths(userSettings.gridColumnWidths)
+  const gridColumnWidths =
+    Object.keys(userGridColumnWidths).length > 0
+      ? { ...defaults.gridColumnWidths, ...userGridColumnWidths }
+      : { ...defaults.gridColumnWidths }
+
   return {
     showHiddenRows: userSettings.showHiddenRows ?? defaults.showHiddenRows,
     showCurrentTimeLine: userSettings.showCurrentTimeLine ?? defaults.showCurrentTimeLine,
@@ -310,10 +375,12 @@ export const resolveDisplaySettings = (
     gridEditable: userSettings.gridEditable ?? defaults.gridEditable,
     gridShowFooter: userSettings.gridShowFooter ?? defaults.gridShowFooter,
     gridColumns,
+    gridColumnWidths,
     zoomPercent: isValidZoomPercent(userSettings.zoomPercent) ? userSettings.zoomPercent : defaults.zoomPercent,
     basePxPerDay,
     basePxPerMonth,
     basePxPerHour,
+    baseRowHeaderWidth,
     baseBarHeight,
     barShadowLevel,
     barLabelPosition: isValidBarLabelPosition(userSettings.barLabelPosition)
@@ -329,6 +396,7 @@ export const extractProjectDefaultDisplaySettings = (
   current: ResolvedDisplaySettings,
   granularity: ProjectGranularity = 'daily',
 ): ProjectDefaultDisplaySettings => {
+  const normalizedGridColumnWidths = normalizeGridColumnWidths(current.gridColumnWidths)
   const payload: ProjectDefaultDisplaySettings = {
     showHiddenRows: current.showHiddenRows,
     showCurrentTimeLine: current.showCurrentTimeLine,
@@ -342,9 +410,14 @@ export const extractProjectDefaultDisplaySettings = (
     gridShowFooter: current.gridShowFooter,
     gridColumns: normalizeGridColumns(current.gridColumns),
     zoomPercent: current.zoomPercent,
+    baseRowHeaderWidth: Math.max(60, Math.round(current.baseRowHeaderWidth)),
     baseBarHeight: current.baseBarHeight,
     barShadowLevel: current.barShadowLevel,
     barLabelPosition: current.barLabelPosition,
+  }
+
+  if (Object.keys(normalizedGridColumnWidths).length > 0) {
+    payload.gridColumnWidths = normalizedGridColumnWidths
   }
 
   if (granularity !== 'hourly') {
@@ -381,8 +454,14 @@ export const stripUserDisplaySettings = (userSettings?: ProjectSettings | null):
 export const hasSavedUserDisplayOverrides = (userSettings?: ProjectSettings | null): boolean => {
   if (!userSettings) return false
   return (
-    DISPLAY_SETTING_KEYS.some((key) => userSettings[key] !== undefined) ||
-    LEGACY_DISPLAY_OVERRIDE_KEYS.some((key) => userSettings[key] !== undefined)
+    DISPLAY_SETTING_KEYS.some((key) => {
+      const val = userSettings[key]
+      if (val === undefined) return false
+      if (key === 'gridColumnWidths') {
+        return Object.keys(normalizeGridColumnWidths(val as Record<string, number>)).length > 0
+      }
+      return true
+    }) || LEGACY_DISPLAY_OVERRIDE_KEYS.some((key) => userSettings[key] !== undefined)
   )
 }
 
@@ -391,6 +470,18 @@ const sameGridColumnSet = (a: readonly string[], b: readonly string[]): boolean 
   const normB = normalizeGridColumns(b).sort()
   if (normA.length !== normB.length) return false
   return normA.every((id, idx) => id === normB[idx])
+}
+
+const sameGridColumnWidths = (
+  a?: Record<string, number> | null,
+  b?: Record<string, number> | null,
+): boolean => {
+  const normA = normalizeGridColumnWidths(a)
+  const normB = normalizeGridColumnWidths(b)
+  const keysA = Object.keys(normA)
+  const keysB = Object.keys(normB)
+  if (keysA.length !== keysB.length) return false
+  return keysA.every((key) => normA[key] === normB[key])
 }
 
 /**
@@ -413,7 +504,9 @@ export const hasDisplaySettingsDifference = (
     current.gridEditable !== effectiveDefaults.gridEditable ||
     current.gridShowFooter !== effectiveDefaults.gridShowFooter ||
     !sameGridColumnSet(current.gridColumns, effectiveDefaults.gridColumns) ||
+    !sameGridColumnWidths(current.gridColumnWidths, effectiveDefaults.gridColumnWidths) ||
     current.zoomPercent !== effectiveDefaults.zoomPercent ||
+    Math.round(current.baseRowHeaderWidth) !== Math.round(effectiveDefaults.baseRowHeaderWidth) ||
     current.baseBarHeight !== effectiveDefaults.baseBarHeight ||
     current.barShadowLevel !== effectiveDefaults.barShadowLevel ||
     current.barLabelPosition !== effectiveDefaults.barLabelPosition

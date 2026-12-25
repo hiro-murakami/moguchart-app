@@ -225,6 +225,8 @@ export type ProjectDefaultDisplaySettings = {
   gridShowFooter?: boolean
   /** マルチカラムグリッドで表示するカラムIDの配列 */
   gridColumns?: string[]
+  /** マルチカラムグリッドの各カラム幅 (columnId -> px) */
+  gridColumnWidths?: Record<string, number>
   /** 表示倍率 (%) */
   zoomPercent?: number
   /** 基準カレンダー幅（1日あたりのpx数）: 日単位表示時に使用 */
@@ -233,6 +235,8 @@ export type ProjectDefaultDisplaySettings = {
   basePxPerMonth?: number
   /** 基準カレンダー幅（1時間あたりのpx数）: 時間単位表示時に使用 */
   basePxPerHour?: number
+  /** 基準行ヘッダーの幅 (px)（倍率100%基準） */
+  baseRowHeaderWidth?: number
   /** 基準ガントバーの高さ (px) */
   baseBarHeight?: number
   /** ガントバーの影の段階（none/small/medium/large） */
