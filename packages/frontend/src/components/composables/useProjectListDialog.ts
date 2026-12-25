@@ -10,6 +10,7 @@ import {
   selectGanttChart,
 } from '@/modules/scripts'
 import { downloadBlobFromStorage, uploadRestoreFileToStorage } from '@/modules/zipTransfer'
+import { inspectRestoreFolder } from '@/modules/folderRestore'
 import { useConfirm } from '@/composables/useConfirm'
 import { useSnackbar } from '@/composables/useSnackbar'
 import type { Project, ProjectGranularity, GanttTask, TaskAttribute } from '@functions/types/shared'
@@ -368,8 +369,7 @@ export const useProjectListDialog = (
     isProjectDetailDialogVisible.value = true
   }
 
-  const restoreProjectFromFile = async (file: File) => {
-    restoring.value = true
+  const uploadAndRestoreFile = async (file: File) => {
     let uploadedStoragePath: string | null = null
     try {
       uploadedStoragePath = await uploadRestoreFileToStorage(file)
@@ -422,6 +422,70 @@ export const useProjectListDialog = (
       }
       snackbar({
         message: `復元に失敗しました: ${e.message}`,
+        color: 'error',
+      })
+    }
+  }
+
+  const restoreProjectFromFile = async (file: File) => {
+    restoring.value = true
+    try {
+      await uploadAndRestoreFile(file)
+    } finally {
+      restoring.value = false
+    }
+  }
+
+  const formatFileNamePreview = (names: string[], limit = 5): string => {
+    const shown = names.slice(0, limit).map((name) => escapeHtml(name)).join(', ')
+    if (names.length > limit) {
+      return `${shown} ほか ${names.length - limit} 件`
+    }
+    return shown
+  }
+
+  const restoreProjectFromFolder = async (files: FileList | File[]) => {
+    restoring.value = true
+    try {
+      const inspection = await inspectRestoreFolder(files)
+
+      const warnings: string[] = []
+      if (inspection.missingImages.length > 0) {
+        warnings.push(
+          `不足している画像（${inspection.missingImages.length}件）: ${formatFileNamePreview(inspection.missingImages)}`,
+        )
+      }
+      if (inspection.skippedImages.length > 0) {
+        warnings.push(
+          `サイズ超過または空のためスキップされる画像（${inspection.skippedImages.length}件）: ${formatFileNamePreview(inspection.skippedImages)}`,
+        )
+      }
+      if (inspection.missingSnapshots.length > 0) {
+        warnings.push(
+          `不足しているスナップショット（${inspection.missingSnapshots.length}件）: ${formatFileNamePreview(inspection.missingSnapshots)}`,
+        )
+      }
+
+      if (warnings.length > 0) {
+        restoring.value = false
+        const confirmed = await confirm({
+          title: '一部のファイルが見つかりませんでした',
+          message: `プロジェクト「<strong>${escapeHtml(inspection.projectName)}</strong>」のフォルダ内に以下の不足があります。<br><br>${warnings.join('<br>')}<br><br>揃っているファイルのみで復元を続けますか？`,
+          confirmText: 'このまま復元',
+          confirmColor: 'warning',
+        })
+        if (confirmed !== true) {
+          return
+        }
+        restoring.value = true
+      }
+
+      const zipFile = await inspection.buildZip()
+      await uploadAndRestoreFile(zipFile)
+    } catch (e: any) {
+      console.error(e)
+      snackbar({
+        message: `復元に失敗しました: ${e?.message || 'フォルダの読み込みに失敗しました'}`,
         color: 'error',
       })
     } finally {
@@ -543,6 +607,7 @@ export const useProjectListDialog = (
     duplicateProject,
     downloadProjectJson,
     restoreProjectFromFile,
+    restoreProjectFromFolder,
     archiveProject,
     unarchiveProject,
     handleOpenSlideSchedule,

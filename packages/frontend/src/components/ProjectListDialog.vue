@@ -44,6 +44,7 @@ const {
   duplicateProject,
   downloadProjectJson,
   restoreProjectFromFile,
+  restoreProjectFromFolder,
   archiveProject,
   unarchiveProject,
   handleOpenSlideSchedule,
@@ -52,9 +53,14 @@ const {
 } = useProjectListDialog(props, emit)
 
 const fileInput = ref<HTMLInputElement | null>(null)
+const folderInput = ref<HTMLInputElement | null>(null)
 
-const handleRestoreClick = () => {
+const handleRestoreFileClick = () => {
   fileInput.value?.click()
+}
+
+const handleRestoreFolderClick = () => {
+  folderInput.value?.click()
 }
 
 const handleFileChange = (e: Event) => {
@@ -64,6 +70,14 @@ const handleFileChange = (e: Event) => {
     if (file) {
       restoreProjectFromFile(file)
     }
+  }
+  target.value = ''
+}
+
+const handleFolderChange = (e: Event) => {
+  const target = e.target as HTMLInputElement
+  if (target.files && target.files.length > 0) {
+    restoreProjectFromFolder(Array.from(target.files))
   }
   target.value = ''
 }
@@ -113,15 +127,41 @@ const handleFileChange = (e: Event) => {
                 autocomplete="off"
               />
               <input ref="fileInput" type="file" accept=".json,.zip" style="display: none" @change="handleFileChange" />
-              <v-btn
-                color="secondary"
-                prepend-icon="mdi-upload"
-                class="text-body-medium flex-shrink-0"
-                :loading="restoring"
-                @click="handleRestoreClick"
-              >
-                バックアップから復元
-              </v-btn>
+              <input
+                ref="folderInput"
+                type="file"
+                webkitdirectory
+                multiple
+                style="display: none"
+                @change="handleFolderChange"
+              />
+              <v-menu :disabled="restoring">
+                <template v-slot:activator="{ props }">
+                  <v-btn
+                    color="secondary"
+                    prepend-icon="mdi-upload"
+                    class="text-body-medium flex-shrink-0"
+                    :loading="restoring"
+                    v-bind="props"
+                  >
+                    バックアップから復元
+                  </v-btn>
+                </template>
+                <v-list density="compact">
+                  <v-list-item @click="handleRestoreFileClick">
+                    <template v-slot:prepend>
+                      <v-icon icon="mdi-file-upload-outline" size="small" class="mr-2"></v-icon>
+                    </template>
+                    <v-list-item-title>ファイルから復元 (ZIP / JSON)</v-list-item-title>
+                  </v-list-item>
+                  <v-list-item @click="handleRestoreFolderClick">
+                    <template v-slot:prepend>
+                      <v-icon icon="mdi-folder-upload-outline" size="small" class="mr-2"></v-icon>
+                    </template>
+                    <v-list-item-title>フォルダから復元</v-list-item-title>
+                  </v-list-item>
+                </v-list>
+              </v-menu>
               <v-menu>
                 <template v-slot:activator="{ props }">
                   <v-btn color="primary" prepend-icon="mdi-plus" class="text-body-medium flex-shrink-0" v-bind="props">
