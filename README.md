@@ -14,7 +14,7 @@
 | 🌐 [REST API 仕様書](docs/openapi.yaml) | OpenAPI 3.1 形式による REST API エンドポイント仕様 |
 | ☁️ [Terraform ガイド](terraform/README.md) | GCP / Firebase インフラリソースの IaC 管理設定 |
 | 📑 [GAS 連携テンプレート](docs/gas-template/) | Google スプレッドシート等とのデータ連携スクリプト（Clasp 対応） |
-| 🎮 [サンプルプロジェクト](docs/samples/) | 日・時間・月単位の標準サンプルおよび歴史年表サンプルデータ（JSON） |
+| 🎮 [サンプルプロジェクト](docs/samples/) | 日・時間・月単位の標準サンプル（JSON）および画像付き歴史年表サンプル（フォルダ形式） |
 
 ---
 
