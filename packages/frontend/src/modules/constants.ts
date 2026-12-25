@@ -21,26 +21,26 @@ export const ZOOM_DAILY = { min: 10, max: 80, step: 5 } as const
 export const ZOOM_MONTHLY = { min: 10, max: 80, step: 5 } as const
 
 /** 時間単位モードのズーム設定（pxPerHour 基準） */
-export const ZOOM_HOURLY = { min: 50, max: 300, step: 50 } as const
+export const ZOOM_HOURLY = { min: 40, max: 300, step: 50 } as const
 
 /** カレンダーの横幅プリセット（極小・小・中・大・特大） */
 export const CALENDAR_WIDTH_PRESETS = {
   daily: [
-    { label: '極小', value: 14 },
+    { label: '極小', value: 10 },
     { label: '小', value: 20 },
     { label: '中', value: 28 },
     { label: '大', value: 40 },
     { label: '特大', value: 56 },
   ],
   monthly: [
-    { label: '極小', value: 20 },
+    { label: '極小', value: 12 },
     { label: '小', value: 30 },
     { label: '中', value: 40 },
     { label: '大', value: 60 },
     { label: '特大', value: 80 },
   ],
   hourly: [
-    { label: '極小', value: 60 },
+    { label: '極小', value: 40 },
     { label: '小', value: 100 },
     { label: '中', value: 140 },
     { label: '大', value: 200 },

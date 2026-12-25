@@ -334,7 +334,7 @@ export const useGanttChartView = () => {
   /** 日単位モードで縮小時に週表示へ切り替える閾値判定（boolean化により閾値跨ぎ時のみ chartOption を更新） */
   const isCompactDailyCalendar = computed(() => pxPerDay.value < 20)
   const pxPerMonth = computed(() => Math.max(10, Math.round(basePxPerMonth.value * zoomScale.value)))
-  const pxPerHour = computed(() => Math.max(30, Math.round(basePxPerHour.value * zoomScale.value)))
+  const pxPerHour = computed(() => Math.max(20, Math.round(basePxPerHour.value * zoomScale.value)))
   const effectiveRowHeaderWidth = computed(() =>
     Math.max(60, Math.min(600, Math.round(baseRowHeaderWidth.value * zoomScale.value))),
   )
