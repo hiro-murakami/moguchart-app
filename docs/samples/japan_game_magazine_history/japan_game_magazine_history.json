@@ -1,0 +1,2393 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "id": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+    "name": "日本のビデオゲーム雑誌の歴史",
+    "start": "1974-01-01T00:00:00",
+    "end": "2026-12-31T00:00:00",
+    "public": true,
+    "authority": {
+      "owners": [],
+      "editors": [],
+      "viewers": []
+    },
+    "attribute": {
+      "granularity": "monthly",
+      "description": "1974年〜2026年にかけて日本で刊行された代表的なアーケードゲーム・家庭用ゲーム機（ビデオゲーム）雑誌の刊行期間をガントチャートで可視化したサンプルプロジェクトです。アーケード業界紙・専門誌の黎明期からファミコン4大誌、16bit・次世代機のハード別専門誌ラッシュ、批評・レトロゲーム誌、そして現行誌まで50年以上にわたる日本のビデオゲーム雑誌の興亡と改題の系譜を俯瞰できます。",
+      "colorPalettes": [
+        {
+          "name": "Arcade Red",
+          "color": "#ffffff",
+          "backgroundColor": "#d32f2f"
+        },
+        {
+          "name": "Arcade Orange",
+          "color": "#000000",
+          "backgroundColor": "#ff9800"
+        },
+        {
+          "name": "Arcade Steel",
+          "color": "#ffffff",
+          "backgroundColor": "#37474f"
+        },
+        {
+          "name": "SNK Gold",
+          "color": "#000000",
+          "backgroundColor": "#fbc02d"
+        },
+        {
+          "name": "Famitsu Red",
+          "color": "#ffffff",
+          "backgroundColor": "#c62828"
+        },
+        {
+          "name": "Famitsu Crimson",
+          "color": "#ffffff",
+          "backgroundColor": "#ad1457"
+        },
+        {
+          "name": "Famitsu Orange",
+          "color": "#ffffff",
+          "backgroundColor": "#e65100"
+        },
+        {
+          "name": "Xbox Green",
+          "color": "#ffffff",
+          "backgroundColor": "#2e7d32"
+        },
+        {
+          "name": "Tokuma Brown",
+          "color": "#ffffff",
+          "backgroundColor": "#5d4037"
+        },
+        {
+          "name": "Tokuma Amber",
+          "color": "#000000",
+          "backgroundColor": "#ffa000"
+        },
+        {
+          "name": "Nintendo Red",
+          "color": "#ffffff",
+          "backgroundColor": "#e53935"
+        },
+        {
+          "name": "Nintendo Coral",
+          "color": "#ffffff",
+          "backgroundColor": "#f4511e"
+        },
+        {
+          "name": "Kadokawa Purple",
+          "color": "#ffffff",
+          "backgroundColor": "#6a1b9a"
+        },
+        {
+          "name": "Dengeki Magenta",
+          "color": "#ffffff",
+          "backgroundColor": "#c2185b"
+        },
+        {
+          "name": "Dengeki Violet",
+          "color": "#ffffff",
+          "backgroundColor": "#7b1fa2"
+        },
+        {
+          "name": "Sega Blue",
+          "color": "#ffffff",
+          "backgroundColor": "#0060a8"
+        },
+        {
+          "name": "Sega Navy",
+          "color": "#ffffff",
+          "backgroundColor": "#1a237e"
+        },
+        {
+          "name": "SoftBank Indigo",
+          "color": "#ffffff",
+          "backgroundColor": "#3949ab"
+        },
+        {
+          "name": "PlayStation Blue",
+          "color": "#ffffff",
+          "backgroundColor": "#1565c0"
+        },
+        {
+          "name": "Shogakukan Yellow",
+          "color": "#000000",
+          "backgroundColor": "#f9a825"
+        },
+        {
+          "name": "Jump Orange",
+          "color": "#ffffff",
+          "backgroundColor": "#ef6c00"
+        },
+        {
+          "name": "Kodansha Teal",
+          "color": "#ffffff",
+          "backgroundColor": "#00796b"
+        },
+        {
+          "name": "Culture Teal",
+          "color": "#ffffff",
+          "backgroundColor": "#00695c"
+        },
+        {
+          "name": "Critique Slate",
+          "color": "#ffffff",
+          "backgroundColor": "#455a64"
+        },
+        {
+          "name": "Retro Olive",
+          "color": "#ffffff",
+          "backgroundColor": "#558b2f"
+        },
+        {
+          "name": "Classic Gray",
+          "color": "#ffffff",
+          "backgroundColor": "#546e7a"
+        }
+      ],
+      "labels": [
+        {
+          "name": "アーケード系出版社",
+          "color": "#d32f2f"
+        },
+        {
+          "name": "アスキー・エンターブレイン",
+          "color": "#c62828"
+        },
+        {
+          "name": "徳間書店",
+          "color": "#5d4037"
+        },
+        {
+          "name": "毎日コミュニケーションズ・アンビット",
+          "color": "#e53935"
+        },
+        {
+          "name": "角川書店",
+          "color": "#6a1b9a"
+        },
+        {
+          "name": "メディアワークス・KADOKAWA",
+          "color": "#c2185b"
+        },
+        {
+          "name": "ソフトバンク",
+          "color": "#0060a8"
+        },
+        {
+          "name": "総合出版社",
+          "color": "#f9a825"
+        },
+        {
+          "name": "その他出版社",
+          "color": "#546e7a"
+        },
+        {
+          "name": "アーケード",
+          "color": "#d32f2f"
+        },
+        {
+          "name": "業界紙・広報誌",
+          "color": "#37474f"
+        },
+        {
+          "name": "総合誌",
+          "color": "#ef6c00"
+        },
+        {
+          "name": "4大ファミコン誌",
+          "color": "#b71c1c"
+        },
+        {
+          "name": "任天堂",
+          "color": "#e53935"
+        },
+        {
+          "name": "セガ",
+          "color": "#0060a8"
+        },
+        {
+          "name": "PCエンジン",
+          "color": "#f57c00"
+        },
+        {
+          "name": "PlayStation",
+          "color": "#1565c0"
+        },
+        {
+          "name": "Xbox",
+          "color": "#2e7d32"
+        },
+        {
+          "name": "NEOGEO",
+          "color": "#fbc02d"
+        },
+        {
+          "name": "批評・カルチャー",
+          "color": "#00695c"
+        },
+        {
+          "name": "レトロゲーム",
+          "color": "#558b2f"
+        },
+        {
+          "name": "刊行中",
+          "color": "#2e7d32"
+        }
+      ],
+      "milestones": [
+        {
+          "name": "ゲームマシン 創刊（国内アーケード業界紙の黎明）",
+          "datetime": "1974-08-01T00:00:00+09:00",
+          "color": "#37474f"
+        },
+        {
+          "name": "スペースインベーダー登場（ゲームセンター文化の確立）",
+          "datetime": "1978-06-01T00:00:00+09:00",
+          "color": "#d32f2f"
+        },
+        {
+          "name": "ファミリーコンピュータ発売（家庭用ゲーム市場の幕開け）",
+          "datetime": "1983-07-01T00:00:00+09:00",
+          "color": "#e53935"
+        },
+        {
+          "name": "ファミマガ創刊（ファミコン専門誌ブーム到来）",
+          "datetime": "1985-07-01T00:00:00+09:00",
+          "color": "#5d4037"
+        },
+        {
+          "name": "ゲーメスト・ファミコン通信 創刊（アーケード＆総合誌の礎）",
+          "datetime": "1986-05-01T00:00:00+09:00",
+          "color": "#c62828"
+        },
+        {
+          "name": "ストリートファイターII稼働（格闘ゲーム＆ゲーメスト黄金期）",
+          "datetime": "1991-03-01T00:00:00+09:00",
+          "color": "#ff9800"
+        },
+        {
+          "name": "メディアワークス設立・電撃シリーズ一斉創刊",
+          "datetime": "1992-12-01T00:00:00+09:00",
+          "color": "#c2185b"
+        },
+        {
+          "name": "SS・PS発売（次世代機専門誌の創刊ラッシュ）",
+          "datetime": "1994-12-01T00:00:00+09:00",
+          "color": "#1565c0"
+        },
+        {
+          "name": "新声社倒産・ゲーメスト廃刊（アルカディアへ継承）",
+          "datetime": "1999-09-01T00:00:00+09:00",
+          "color": "#d32f2f"
+        },
+        {
+          "name": "月刊アルカディア休刊（アーケード専門月刊誌の終焉）",
+          "datetime": "2015-02-01T00:00:00+09:00",
+          "color": "#37474f"
+        },
+        {
+          "name": "電撃PlayStation 定期刊行終了（紙ハード専門誌の転換期）",
+          "datetime": "2020-03-01T00:00:00+09:00",
+          "color": "#c2185b"
+        },
+        {
+          "name": "週刊ファミ通 創刊40周年",
+          "datetime": "2026-06-01T00:00:00+09:00",
+          "color": "#c62828"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": 1,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "アーケード専門誌（一般向け）",
+      "order": 1,
+      "visible": true,
+      "attribute": {
+        "description": "日本のゲームセンター文化を熱く支えた一般向けアーケードゲーム専門誌の系譜。『アミューズメントライフ』の挑戦から『ゲーメスト』『月刊アルカディア』へと受け継がれた。",
+        "labels": [
+          {
+            "name": "アーケード系出版社",
+            "color": "#d32f2f"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 101,
+          "rowId": 1,
+          "name": "アミューズメントライフ (AM LIFE)",
+          "start": "1983-01-01T00:00:00",
+          "end": "1984-11-01T00:00:00",
+          "attribute": {
+            "description": "1983年1月創刊、1984年10月（No.21・通巻20号）で休刊。アミューズメントライフ社発行。日本初の一般向けアーケードゲーム専門商業誌として、国内初の雑誌ハイスコア掲載やゲームセンター紹介を展開した伝説の先駆誌。",
+            "colorPalette": {
+              "name": "Arcade Orange",
+              "color": "#000000",
+              "backgroundColor": "#ff9800"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              }
+            ],
+            "imageUrls": [
+              "images/アミューズメントライフ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 102,
+          "rowId": 1,
+          "name": "ゲーメスト (GAMEST)",
+          "start": "1986-05-01T00:00:00",
+          "end": "1999-10-01T00:00:00",
+          "attribute": {
+            "description": "1986年4月（5月号）創刊、新声社の倒産に伴い1999年9月30日号（通巻274号）をもって廃刊。全国ハイスコア集計と『ストリートファイターII』以降の対戦格闘ゲームブームを牽引し、熱狂的読者投稿や伝説の誤植でも一時代を築いた。",
+            "colorPalette": {
+              "name": "Arcade Red",
+              "color": "#ffffff",
+              "backgroundColor": "#d32f2f"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              }
+            ],
+            "imageUrls": [
+              "images/ゲーメスト.jpg"
+            ]
+          }
+        },
+        {
+          "id": 103,
+          "rowId": 1,
+          "name": "月刊アルカディア (ARCADIA)",
+          "start": "1999-12-01T00:00:00",
+          "end": "2015-03-01T00:00:00",
+          "attribute": {
+            "description": "1999年12月にムックとして始動（2000年6月号より月刊創刊）、2015年2月末発売の4月号（通巻177号）で定期刊行を終了。旧『ゲーメスト』のスタッフらがエンターブレインで立ち上げ、格闘・STG・音ゲーまで2000年代のゲーセン文化を支えた。",
+            "colorPalette": {
+              "name": "Arcade Orange",
+              "color": "#000000",
+              "backgroundColor": "#ff9800"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              }
+            ],
+            "imageUrls": [
+              "images/月刊アルカディア.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "アーケード業界紙",
+      "order": 2,
+      "visible": true,
+      "attribute": {
+        "description": "インベーダーブーム以前から日本の業務用ビデオゲーム産業とアミューズメント施設の歩みを記録し続けた老舗業界紙・業界誌。",
+        "labels": [
+          {
+            "name": "アーケード系出版社",
+            "color": "#d32f2f"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 201,
+          "rowId": 2,
+          "name": "ゲームマシン（紙版）",
+          "start": "1974-08-01T00:00:00",
+          "end": "2002-07-01T00:00:00",
+          "attribute": {
+            "description": "1974年8月創刊、2002年6月15日号をもって紙版を休刊（以降はWeb版『ゲームマシン』へ移行し2022年10月まで更新）。アミューズメント通信社発行。黎明期から国内外のアーケード新作・基板動向を網羅した最重要業界紙。",
+            "colorPalette": {
+              "name": "Arcade Steel",
+              "color": "#ffffff",
+              "backgroundColor": "#37474f"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              },
+              {
+                "name": "業界紙・広報誌",
+                "color": "#37474f"
+              }
+            ],
+            "imageUrls": [
+              "images/ゲームマシン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 202,
+          "rowId": 2,
+          "name": "月刊アミューズメント産業",
+          "start": "1977-04-01T00:00:00",
+          "end": "2026-09-01T00:00:00",
+          "attribute": {
+            "description": "1977年4月創刊（前身は全日本遊園協会出版局の機関誌）、2026年8月末発行の2026年9月号をもって休刊。アミューズメント産業出版発行。約半世紀にわたり業務用ゲーム機・アミューズメント施設業界の最新動向を伝え続けた。",
+            "colorPalette": {
+              "name": "Arcade Steel",
+              "color": "#ffffff",
+              "backgroundColor": "#37474f"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              },
+              {
+                "name": "業界紙・広報誌",
+                "color": "#37474f"
+              }
+            ],
+            "imageUrls": [
+              "images/月刊アミューズメント産業.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "アーケード広報誌・NEOGEO・カード系",
+      "order": 3,
+      "visible": true,
+      "attribute": {
+        "description": "ナムコの名物広報誌『NG』、業務用MVS＆家庭用NEOGEOを両輪で支えた『ネオジオフリーク』、カード＆オンラインアーケード時代を追いかけた『電撃ARCADEゲーム』。",
+        "labels": [
+          {
+            "name": "アーケード系出版社",
+            "color": "#d32f2f"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 301,
+          "rowId": 3,
+          "name": "NG（ナムココミュニティマガジン）",
+          "start": "1983-02-01T00:00:00",
+          "end": "1993-05-01T00:00:00",
+          "attribute": {
+            "description": "1983年2月15日創刊、1993年4月（第52号）で休刊。ナムコ（現バンダイナムコエンターテインメント）発行。ゲームセンター店頭配布や定期購読で配布され、開発者インタビューや投稿企画で80〜90年代のアーケードファンに熱愛された。",
+            "colorPalette": {
+              "name": "Arcade Orange",
+              "color": "#000000",
+              "backgroundColor": "#ff9800"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              },
+              {
+                "name": "業界紙・広報誌",
+                "color": "#37474f"
+              }
+            ],
+            "imageUrls": [
+              "images/NG_ナムコ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 302,
+          "rowId": 3,
+          "name": "ネオジオフリーク (NEO・GEO FREAK)",
+          "start": "1995-05-01T00:00:00",
+          "end": "2000-12-01T00:00:00",
+          "attribute": {
+            "description": "1995年5月創刊、2000年11月発売の12月号で休刊。芸文社発行。業務用MVSと家庭用NEOGEO・NEOGEO CDに特化し、『KOF』『餓狼伝説』『サムライスピリッツ』などSNK黄金期を徹底攻略・応援した伝説の専門誌。",
+            "colorPalette": {
+              "name": "SNK Gold",
+              "color": "#000000",
+              "backgroundColor": "#fbc02d"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              },
+              {
+                "name": "NEOGEO",
+                "color": "#fbc02d"
+              }
+            ],
+            "imageUrls": [
+              "images/ネオジオフリーク.jpg"
+            ]
+          }
+        },
+        {
+          "id": 303,
+          "rowId": 3,
+          "name": "電撃ARCADEゲーム",
+          "start": "2007-01-01T00:00:00",
+          "end": "2016-05-01T00:00:00",
+          "attribute": {
+            "description": "2006年11月のムックを経て2007年1月より『電撃アーケードカードゲーム』として展開（Vol.16より『電撃ARCADEゲーム』へ改題）、2016年4月のVol.53で定期刊行終了。『三国志大戦』『WCCF』『LoV』などカード・オンラインアーケード時代を支えた。",
+            "colorPalette": {
+              "name": "Dengeki Magenta",
+              "color": "#ffffff",
+              "backgroundColor": "#c2185b"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃ARCADEゲーム.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "アスキー / エンターブレイン（ファミ通 総合・映像誌）",
+      "order": 4,
+      "visible": true,
+      "attribute": {
+        "description": "日本ゲーム雑誌界の絶対的王者『ファミ通』の中核ライン。アスキーからエンターブレイン、KADOKAWA Game Linkageへと引き継がれ、創刊40周年を迎えた現在も週刊刊行を継続している。",
+        "labels": [
+          {
+            "name": "アスキー・エンターブレイン",
+            "color": "#c62828"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 401,
+          "rowId": 4,
+          "name": "ファミコン通信",
+          "start": "1986-06-01T00:00:00",
+          "end": "1995-12-01T00:00:00",
+          "attribute": {
+            "description": "1986年6月6日創刊（PC誌『ログイン』内コーナーから独立）。4大ファミコン誌の一角として「クロスレビュー」「ガバス」「町内会」などで人気を確立。1991年7月にゲーム誌初の週刊化を果たし、1995年12月に『週刊ファミ通』へ正式改題した。",
+            "colorPalette": {
+              "name": "Famitsu Red",
+              "color": "#ffffff",
+              "backgroundColor": "#c62828"
+            },
+            "labels": [
+              {
+                "name": "4大ファミコン誌",
+                "color": "#b71c1c"
+              },
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミコン通信.jpg"
+            ]
+          }
+        },
+        {
+          "id": 402,
+          "rowId": 4,
+          "name": "週刊ファミ通",
+          "start": "1995-12-01T00:00:00",
+          "end": "2026-12-31T00:00:00",
+          "attribute": {
+            "description": "1995年12月に『週刊ファミコン通信』から改題、2026年6月に創刊40周年を迎えた現在も刊行中の日本唯一の週刊総合ゲーム誌。家庭用全ハードからアーケード・スマホまで最新情報とクロスレビューを届け続けている。",
+            "colorPalette": {
+              "name": "Famitsu Red",
+              "color": "#ffffff",
+              "backgroundColor": "#c62828"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              },
+              {
+                "name": "刊行中",
+                "color": "#2e7d32"
+              }
+            ],
+            "imageUrls": [
+              "images/週刊ファミ通.jpg"
+            ]
+          }
+        },
+        {
+          "id": 403,
+          "rowId": 4,
+          "name": "ファミ通WaveDVD",
+          "start": "2000-09-01T00:00:00",
+          "end": "2011-04-01T00:00:00",
+          "attribute": {
+            "description": "2000年9月に『GameWaveDVD』として創刊（2002年10月号より『ファミ通WaveDVD』へ改題）、2011年3月発売の5月号で休刊。DVD映像を主役にした画期的なゲーム情報誌として『ボーズの○○タイム』など名物企画を生み出した。",
+            "colorPalette": {
+              "name": "Famitsu Crimson",
+              "color": "#ffffff",
+              "backgroundColor": "#ad1457"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミ通WaveDVD.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "ファミ通 ハード別専門誌（PS・DC・Xbox）",
+      "order": 5,
+      "visible": true,
+      "attribute": {
+        "description": "次世代機時代以降、PlayStation・ドリームキャスト・Xboxと各プラットフォームに特化して展開されたファミ通の姉妹専門誌ライン。",
+        "labels": [
+          {
+            "name": "アスキー・エンターブレイン",
+            "color": "#c62828"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 501,
+          "rowId": 5,
+          "name": "ファミ通PS / PS2 / PSP+PS3",
+          "start": "1996-05-01T00:00:00",
+          "end": "2010-04-01T00:00:00",
+          "attribute": {
+            "description": "1996年5月創刊（増刊『プレイステーション通信』から独立）。2001年1月に『ファミ通PS2』、のちに『ファミ通PLAYSTATION+』『ファミ通PSP+PS3』へ改題を重ね、2010年3月発売の5月号をもって休刊した。",
+            "colorPalette": {
+              "name": "PlayStation Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#1565c0"
+            },
+            "labels": [
+              {
+                "name": "PlayStation",
+                "color": "#1565c0"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミ通PS.jpg"
+            ]
+          }
+        },
+        {
+          "id": 502,
+          "rowId": 5,
+          "name": "ファミ通DC（ドリームキャスト）",
+          "start": "1998-12-01T00:00:00",
+          "end": "2001-07-01T00:00:00",
+          "attribute": {
+            "description": "1998年12月（1999年1月号）創刊、2001年6月発売の8月号で休刊。ドリームキャストの発売に合わせて立ち上げられ、セガファンに向けた攻略記事やGD-ROM付録で親しまれたファミ通姉妹誌。",
+            "colorPalette": {
+              "name": "Famitsu Orange",
+              "color": "#ffffff",
+              "backgroundColor": "#e65100"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミ通DC.jpg"
+            ]
+          }
+        },
+        {
+          "id": 503,
+          "rowId": 5,
+          "name": "ファミ通Xbox / Xbox 360",
+          "start": "2002-01-01T00:00:00",
+          "end": "2012-11-01T00:00:00",
+          "attribute": {
+            "description": "2002年1月創刊、2005年11月号より『ファミ通Xbox360』へ改題し、2012年10月号で月刊刊行を終了。国内で希少なXbox専門月刊誌として『Halo』や海外RPG、Xbox Liveのオンライン文化を熱心に紹介した。",
+            "colorPalette": {
+              "name": "Xbox Green",
+              "color": "#ffffff",
+              "backgroundColor": "#2e7d32"
+            },
+            "labels": [
+              {
+                "name": "Xbox",
+                "color": "#2e7d32"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミ通Xbox.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "ファミ通 任天堂ハード専門誌",
+      "order": 6,
+      "visible": true,
+      "attribute": {
+        "description": "NINTENDO 64からゲームキューブ・GBA・DS・Wii・3DS・Wii Uまで、任天堂ハードの世代交代に合わせて改題を続けたファミ通の任天堂専門誌ライン。",
+        "labels": [
+          {
+            "name": "アスキー・エンターブレイン",
+            "color": "#c62828"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 601,
+          "rowId": 6,
+          "name": "ファミ通64+",
+          "start": "1999-05-01T00:00:00",
+          "end": "2001-10-01T00:00:00",
+          "attribute": {
+            "description": "1999年1月の増刊『ファミ通64』を経て1999年5月に月刊創刊。NINTENDO 64とゲームボーイの最新情報・攻略を展開し、2001年5月号の『ファミ通64+アドバンス』を経て、同年秋に『ファミ通キューブ+アドバンス』へ改題した。",
+            "colorPalette": {
+              "name": "Famitsu Orange",
+              "color": "#ffffff",
+              "backgroundColor": "#e65100"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミ通64_plus.jpg"
+            ]
+          }
+        },
+        {
+          "id": 602,
+          "rowId": 6,
+          "name": "ファミ通キューブ+アドバンス",
+          "start": "2001-10-01T00:00:00",
+          "end": "2006-04-01T00:00:00",
+          "attribute": {
+            "description": "2001年9月発売の11月号より『ファミ通64+アドバンス』から改題。ニンテンドーゲームキューブとゲームボーイアドバンス時代を支え、2006年3月発売の5月号で『ファミ通DS+キューブ&アドバンス』へ移行した。",
+            "colorPalette": {
+              "name": "Nintendo Red",
+              "color": "#ffffff",
+              "backgroundColor": "#e53935"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミ通キューブ_アドバンス.jpg"
+            ]
+          }
+        },
+        {
+          "id": 603,
+          "rowId": 6,
+          "name": "ファミ通DS+Wii",
+          "start": "2006-04-01T00:00:00",
+          "end": "2016-02-01T00:00:00",
+          "attribute": {
+            "description": "2006年3月発売の5月号で『ファミ通DS+キューブ&アドバンス』へ改題、同年10月発売の12月号より『ファミ通DS+Wii』に統一。DS・Wii・3DS・Wii Uの定番専門誌として親しまれ、2016年1月発売の3月号をもって定期刊行を終了した。",
+            "colorPalette": {
+              "name": "Famitsu Red",
+              "color": "#ffffff",
+              "backgroundColor": "#c62828"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミ通DS_Wii.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "徳間書店（ファミマガ系）",
+      "order": 7,
+      "visible": true,
+      "attribute": {
+        "description": "世界初のファミコン専門誌『ファミリーコンピュータMagazine』を生み出した徳間書店（徳間書店インターメディア）の看板ライン。裏技文化と攻略記事で一世を風靡した。",
+        "labels": [
+          {
+            "name": "徳間書店",
+            "color": "#5d4037"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 701,
+          "rowId": 7,
+          "name": "ファミリーコンピュータMagazine（ファミマガ）",
+          "start": "1985-07-01T00:00:00",
+          "end": "1996-07-01T00:00:00",
+          "attribute": {
+            "description": "1985年7月5日創刊。世界初のファミコン専門誌であり4大ファミコン誌の筆頭。「ウル技（ウルテク）」「ウソ技」「ゲーム通信簿」など名物企画で最大100万部超を誇った。1996年7月に『ファミマガ64』へ改題。",
+            "colorPalette": {
+              "name": "Tokuma Brown",
+              "color": "#ffffff",
+              "backgroundColor": "#5d4037"
+            },
+            "labels": [
+              {
+                "name": "4大ファミコン誌",
+                "color": "#b71c1c"
+              },
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミマガ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 702,
+          "rowId": 7,
+          "name": "ファミマガ64",
+          "start": "1996-07-01T00:00:00",
+          "end": "1998-04-01T00:00:00",
+          "attribute": {
+            "description": "1996年7月12日号（通巻251号）より『ファミマガ』からNINTENDO 64専門誌へ改題。任天堂ハード一筋の系譜を守り抜いたが、1998年3月20日発売の5・6月合併号をもって約13年の歴史に幕を下ろした。",
+            "colorPalette": {
+              "name": "Tokuma Amber",
+              "color": "#000000",
+              "backgroundColor": "#ffa000"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミマガ64.jpg"
+            ]
+          }
+        },
+        {
+          "id": 703,
+          "rowId": 7,
+          "name": "ファミマガWeekly",
+          "start": "1996-10-01T00:00:00",
+          "end": "1997-04-01T00:00:00",
+          "attribute": {
+            "description": "1996年10月創刊、1997年3月（通巻20号）で休刊。全機種対応の週刊総合ゲーム誌として『週刊ファミ通』の牙城に挑んだ徳間書店の意欲作だったが、約半年で幕を閉じた。",
+            "colorPalette": {
+              "name": "Tokuma Brown",
+              "color": "#ffffff",
+              "backgroundColor": "#5d4037"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミマガWeekly.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "徳間書店（PC Engine・セガ・PS FAN系）",
+      "order": 8,
+      "visible": true,
+      "attribute": {
+        "description": "PCエンジン・メガドライブ・サターン・ドリームキャスト・PlayStationと主要ハードごとに展開された徳間書店インターメディアの専門誌群。",
+        "labels": [
+          {
+            "name": "徳間書店",
+            "color": "#5d4037"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 801,
+          "rowId": 8,
+          "name": "PC Engine FAN",
+          "start": "1988-10-01T00:00:00",
+          "end": "1996-10-01T00:00:00",
+          "attribute": {
+            "description": "1988年10月発行（12月号）創刊、1996年10月号で休刊。3大PCエンジン誌の中でも最後まで刊行を続け、美少女イラストや熱い読者ページ、付録CD-ROM体験版などでPCエンジン文化を牽引した。",
+            "colorPalette": {
+              "name": "Tokuma Amber",
+              "color": "#000000",
+              "backgroundColor": "#ffa000"
+            },
+            "labels": [
+              {
+                "name": "PCエンジン",
+                "color": "#f57c00"
+              }
+            ],
+            "imageUrls": [
+              "images/PC_Engine_FAN.jpg"
+            ]
+          }
+        },
+        {
+          "id": 802,
+          "rowId": 8,
+          "name": "メガドライブFAN",
+          "start": "1989-08-01T00:00:00",
+          "end": "1994-12-01T00:00:00",
+          "attribute": {
+            "description": "1989年8月創刊（『ファミマガ』内コーナーから独立）。『BEEP!メガドライブ』と双璧をなしたメガドライブ専門誌で、攻略記事や読者企画に強みを持ち、1994年12月に『SATURN FAN』へ改題した。",
+            "colorPalette": {
+              "name": "Sega Navy",
+              "color": "#ffffff",
+              "backgroundColor": "#1a237e"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/メガドライブFAN.jpg"
+            ]
+          }
+        },
+        {
+          "id": 803,
+          "rowId": 8,
+          "name": "サターンFAN (SATURN FAN)",
+          "start": "1994-12-01T00:00:00",
+          "end": "1998-11-01T00:00:00",
+          "attribute": {
+            "description": "1994年12月に『メガドライブFAN』から改題。セガサターン専門誌として攻略データや美少女ゲーム情報、読者投稿欄で厚い支持を集め、1998年11月に『ドリームキャストFAN』へ改題した。",
+            "colorPalette": {
+              "name": "Sega Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#0060a8"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/サターンFAN.jpg"
+            ]
+          }
+        },
+        {
+          "id": 804,
+          "rowId": 8,
+          "name": "ドリームキャストFAN",
+          "start": "1998-11-01T00:00:00",
+          "end": "2000-01-01T00:00:00",
+          "attribute": {
+            "description": "1998年11月に『サターンFAN』から改題。ドリームキャスト黎明期を盛り上げたが、徳間書店のゲーム誌事業整理に伴い1999年12月をもって休刊し、FAN系セガ専門誌10年の歴史を終えた。",
+            "colorPalette": {
+              "name": "Sega Navy",
+              "color": "#ffffff",
+              "backgroundColor": "#1a237e"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/ドリームキャストFAN.jpg"
+            ]
+          }
+        },
+        {
+          "id": 805,
+          "rowId": 8,
+          "name": "PlayStation Magazine（プレマガ）",
+          "start": "1994-11-01T00:00:00",
+          "end": "2000-01-01T00:00:00",
+          "attribute": {
+            "description": "1994年11月創刊、1999年12月休刊。徳間書店インターメディア発行のPlayStation専門誌。ファミマガ仕込みの丁寧な攻略記事と豊富なデータベースで初代PS黄金期を支えた。",
+            "colorPalette": {
+              "name": "PlayStation Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#1565c0"
+            },
+            "labels": [
+              {
+                "name": "PlayStation",
+                "color": "#1565c0"
+              }
+            ],
+            "imageUrls": [
+              "images/PlayStation_Magazine.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "毎日コミュニケーションズ / アンビット（ニンドリ系）",
+      "order": 9,
+      "visible": true,
+      "attribute": {
+        "description": "NINTENDO 64応援誌『The 64DREAM』から現在の『Nintendo DREAM』へ。開発者インタビューと別冊付録にこだわり続け、30年にわたり任天堂ファンに寄り添う専門誌の砦。",
+        "labels": [
+          {
+            "name": "毎日コミュニケーションズ・アンビット",
+            "color": "#e53935"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 901,
+          "rowId": 9,
+          "name": "The 64DREAM（ロクヨンドリーム）",
+          "start": "1996-09-01T00:00:00",
+          "end": "2001-04-01T00:00:00",
+          "attribute": {
+            "description": "1996年7月の創刊準備号を経て同年9月発売の11月号より毎日コミュニケーションズから月刊創刊。編集長・塩田信之らの真摯なNINTENDO 64応援路線で厚い信頼を獲得し、2001年3月発売の5月号より『Nintendo DREAM』へ改題した。",
+            "colorPalette": {
+              "name": "Nintendo Coral",
+              "color": "#ffffff",
+              "backgroundColor": "#f4511e"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/64DREAM.jpg"
+            ]
+          }
+        },
+        {
+          "id": 902,
+          "rowId": 9,
+          "name": "Nintendo DREAM（ニンテンドードリーム）",
+          "start": "2001-04-01T00:00:00",
+          "end": "2026-12-31T00:00:00",
+          "attribute": {
+            "description": "2001年3月発売の5月号より『The 64DREAM』から改題、現在も毎月刊行中（2011年よりアンビット発行・徳間書店発売）。愛称「ニンドリ」。密度の高い開発者インタビューやサントラ・設定資料付録で任天堂専門月刊誌の伝統を守り続けている。",
+            "colorPalette": {
+              "name": "Nintendo Red",
+              "color": "#ffffff",
+              "backgroundColor": "#e53935"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              },
+              {
+                "name": "刊行中",
+                "color": "#2e7d32"
+              }
+            ],
+            "imageUrls": [
+              "images/Nintendo_DREAM.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "角川書店（マル勝シリーズ）",
+      "order": 10,
+      "visible": true,
+      "attribute": {
+        "description": "PC誌『コンプティーク』から派生した角川書店の『マル勝』ブランド。漫画・TRPG・読者参加型ゲームを絡めた独自のメディアミックス路線で一時代を築き、のちに『電撃』を生む母体にもなった。",
+        "labels": [
+          {
+            "name": "角川書店",
+            "color": "#6a1b9a"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1001,
+          "rowId": 10,
+          "name": "マル勝ファミコン",
+          "start": "1986-04-01T00:00:00",
+          "end": "1991-04-01T00:00:00",
+          "attribute": {
+            "description": "1986年4月25日創刊（『コンプティーク』内コーナーから独立）。4大ファミコン誌の一角として『魍魎戦記MADARA』など漫画連載や読者参加企画を融合させ、1991年4月に『マル勝スーパーファミコン』へ改題した。",
+            "colorPalette": {
+              "name": "Kadokawa Purple",
+              "color": "#ffffff",
+              "backgroundColor": "#6a1b9a"
+            },
+            "labels": [
+              {
+                "name": "4大ファミコン誌",
+                "color": "#b71c1c"
+              },
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/マル勝ファミコン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1002,
+          "rowId": 10,
+          "name": "マル勝スーパーファミコン",
+          "start": "1991-04-01T00:00:00",
+          "end": "1996-05-01T00:00:00",
+          "attribute": {
+            "description": "1991年4月に『マル勝ファミコン』から改題。1992年の角川書店お家騒動による主要編集陣の独立（メディアワークス設立）後も刊行を継続し、1996年5月に『マル勝ゲーム少年』へ改題された。",
+            "colorPalette": {
+              "name": "Kadokawa Purple",
+              "color": "#ffffff",
+              "backgroundColor": "#6a1b9a"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/マル勝スーパーファミコン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1003,
+          "rowId": 10,
+          "name": "マル勝ゲーム少年",
+          "start": "1996-05-01T00:00:00",
+          "end": "1997-04-01T00:00:00",
+          "attribute": {
+            "description": "1996年5月に『マル勝スーパーファミコン』から小中学生向けの全ハード総合誌へリニューアルしたが、1997年3月をもって休刊し、マル勝ブランド約11年の歴史に幕を閉じた。",
+            "colorPalette": {
+              "name": "Dengeki Violet",
+              "color": "#ffffff",
+              "backgroundColor": "#7b1fa2"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/マル勝ゲーム少年.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1004,
+          "rowId": 10,
+          "name": "マル勝PCエンジン",
+          "start": "1988-11-01T00:00:00",
+          "end": "1994-04-01T00:00:00",
+          "attribute": {
+            "description": "1988年11月29日（1989年1月号）創刊、1994年3月号で休刊。『天外魔境』や『ワルキューレ』などメディアミックス企画と熱量の高い編集で3大PCエンジン誌の一角を形成した。",
+            "colorPalette": {
+              "name": "Dengeki Violet",
+              "color": "#ffffff",
+              "backgroundColor": "#7b1fa2"
+            },
+            "labels": [
+              {
+                "name": "PCエンジン",
+                "color": "#f57c00"
+              }
+            ],
+            "imageUrls": [
+              "images/マル勝PCエンジン.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "メディアワークス / KADOKAWA（電撃 総合・PS誌）",
+      "order": 11,
+      "visible": true,
+      "attribute": {
+        "description": "1992年末に角川書店から独立したメディアワークス（現KADOKAWA）の旗艦『電撃』ゲーム誌群。総合誌『電撃王』とPS専門誌最大手『電撃PlayStation』を擁した。",
+        "labels": [
+          {
+            "name": "メディアワークス・KADOKAWA",
+            "color": "#c2185b"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1101,
+          "rowId": 11,
+          "name": "電撃王",
+          "start": "1993-01-01T00:00:00",
+          "end": "2003-02-01T00:00:00",
+          "attribute": {
+            "description": "1993年1月8日（2月号）創刊。メディアワークスのフラッグシップ総合ゲーム誌として90年代を席巻し、体験版CD-ROM付録や攻略企画で人気を集めた。2003年2月号で『DENGEKI GAMES』へ改題（2004年3月号休刊）。",
+            "colorPalette": {
+              "name": "Dengeki Magenta",
+              "color": "#ffffff",
+              "backgroundColor": "#c2185b"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃王.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1102,
+          "rowId": 11,
+          "name": "電撃PlayStation",
+          "start": "1994-12-01T00:00:00",
+          "end": "2020-04-01T00:00:00",
+          "attribute": {
+            "description": "1994年12月に増刊として誕生（1995年8月号で独立創刊）。愛称「電プレ」。PS専門誌の最大手としてPS1〜PS4時代を25年間牽引し、2020年3月28日発売のVol.686（表紙『FFVIIリメイク』）をもって定期刊行を終了した。",
+            "colorPalette": {
+              "name": "PlayStation Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#1565c0"
+            },
+            "labels": [
+              {
+                "name": "PlayStation",
+                "color": "#1565c0"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃PlayStation.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "メディアワークス / KADOKAWA（電撃 PCエンジン・G's・セガ誌）",
+      "order": 12,
+      "visible": true,
+      "attribute": {
+        "description": "PCエンジン専門誌から読者参加型美少女・メディアミックス誌へと独自の進化を遂げた『電撃G'sマガジン』と、サターン・ドリームキャスト時代を支えた電撃セガ専門誌ライン。",
+        "labels": [
+          {
+            "name": "メディアワークス・KADOKAWA",
+            "color": "#c2185b"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1201,
+          "rowId": 12,
+          "name": "電撃PCエンジン",
+          "start": "1992-12-01T00:00:00",
+          "end": "1996-05-01T00:00:00",
+          "attribute": {
+            "description": "1992年12月26日（1993年2月号）創刊。旧マル勝PCエンジン編集部がメディアワークスで新創刊し、美少女ゲームや読者参加企画を強化。1996年4月末発売の6月号より『電撃G'sエンジン』へ改題した。",
+            "colorPalette": {
+              "name": "Dengeki Violet",
+              "color": "#ffffff",
+              "backgroundColor": "#7b1fa2"
+            },
+            "labels": [
+              {
+                "name": "PCエンジン",
+                "color": "#f57c00"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃PCエンジン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1202,
+          "rowId": 12,
+          "name": "電撃G'sマガジン",
+          "start": "1996-05-01T00:00:00",
+          "end": "2022-11-01T00:00:00",
+          "attribute": {
+            "description": "1996年5月に『電撃G'sエンジン』として改題（1997年8月号より『電撃G'sマガジン』）。ギャルゲー専門誌から『シスター・プリンセス』『ラブライブ！』など読者参加企画の聖地となり、2022年10月発売の12月号で休刊した。",
+            "colorPalette": {
+              "name": "Dengeki Magenta",
+              "color": "#ffffff",
+              "backgroundColor": "#c2185b"
+            },
+            "labels": [
+              {
+                "name": "批評・カルチャー",
+                "color": "#00695c"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃Gsマガジン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1203,
+          "rowId": 12,
+          "name": "電撃SEGA・EX / 電撃セガサターン",
+          "start": "1996-07-01T00:00:00",
+          "end": "1998-11-01T00:00:00",
+          "attribute": {
+            "description": "1996年7月に『電撃SEGA・EX』として創刊（1997年7月に『電撃SEGA SATURN』へ改題）。電撃ならではの濃密な企画記事でサターン黄金期を盛り上げ、1998年11月に『電撃Dreamcast』へ改題した。",
+            "colorPalette": {
+              "name": "Sega Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#0060a8"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃セガサターン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1204,
+          "rowId": 12,
+          "name": "電撃Dreamcast",
+          "start": "1998-11-01T00:00:00",
+          "end": "2001-01-01T00:00:00",
+          "attribute": {
+            "description": "1998年11月に『電撃SEGA SATURN』から改題。ドリームキャスト専門誌として『サクラ大戦』や『シェンムー』など注目作を特集したが、2000年12月をもって休刊した。",
+            "colorPalette": {
+              "name": "Sega Navy",
+              "color": "#ffffff",
+              "backgroundColor": "#1a237e"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃Dreamcast.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "メディアワークス / KADOKAWA（電撃 任天堂専門誌）",
+      "order": 13,
+      "visible": true,
+      "attribute": {
+        "description": "1992年末の『電撃スーパーファミコン』からN64・GBA・GC・DS・Wii・Switch世代の現行誌『電撃Nintendo』まで、30年以上途切れず続く任天堂ハード専門誌の直系ライン。",
+        "labels": [
+          {
+            "name": "メディアワークス・KADOKAWA",
+            "color": "#c2185b"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1301,
+          "rowId": 13,
+          "name": "電撃スーパーファミコン",
+          "start": "1992-12-01T00:00:00",
+          "end": "1996-04-01T00:00:00",
+          "attribute": {
+            "description": "1992年12月26日創刊。旧マル勝スーパーファミコン編集部がメディアワークスで立ち上げた任天堂ハード専門誌。スーパーファミコン黄金期を支え、1996年4月に『電撃NINTENDO64』へ改題した。",
+            "colorPalette": {
+              "name": "Nintendo Coral",
+              "color": "#ffffff",
+              "backgroundColor": "#f4511e"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃スーパーファミコン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1302,
+          "rowId": 13,
+          "name": "電撃NINTENDO64",
+          "start": "1996-04-01T00:00:00",
+          "end": "2001-04-01T00:00:00",
+          "attribute": {
+            "description": "1996年4月に『電撃スーパーファミコン』から改題（愛称「デンロク」）。NINTENDO 64と初代ポケモンブームを熱心に追いかけ、2001年3月発売の5月号より『電撃GBアドバンス』へ改題した。",
+            "colorPalette": {
+              "name": "Nintendo Red",
+              "color": "#ffffff",
+              "backgroundColor": "#e53935"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃NINTENDO64.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1303,
+          "rowId": 13,
+          "name": "電撃GBアドバンス / 電撃ゲームキューブ",
+          "start": "2001-04-01T00:00:00",
+          "end": "2006-04-01T00:00:00",
+          "attribute": {
+            "description": "2001年5月号の『電撃GBアドバンス』を経て、同年11月号より『電撃ゲームキューブ』へ改題。GC・GBA世代の攻略・付録を展開し、2006年3月発売の5月号より『デンゲキニンテンドーDS』へ移行した。",
+            "colorPalette": {
+              "name": "Dengeki Magenta",
+              "color": "#ffffff",
+              "backgroundColor": "#c2185b"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃ゲームキューブ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1304,
+          "rowId": 13,
+          "name": "デンゲキニンテンドーDS / for KIDS",
+          "start": "2006-04-01T00:00:00",
+          "end": "2013-05-01T00:00:00",
+          "attribute": {
+            "description": "2006年5月号より改題。ニンテンドーDS・Wiiの大ヒットに乗って部数を伸ばし、2012年5月号の『デンゲキニンテンドー for KIDS』を経て、2013年4月発売の6月号より『電撃Nintendo』へ改題した。",
+            "colorPalette": {
+              "name": "Nintendo Coral",
+              "color": "#ffffff",
+              "backgroundColor": "#f4511e"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/デンゲキニンテンドーDS.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1305,
+          "rowId": 13,
+          "name": "電撃Nintendo",
+          "start": "2013-05-01T00:00:00",
+          "end": "2026-12-31T00:00:00",
+          "attribute": {
+            "description": "2013年6月号（4月発売）より改題、現在も隔月刊（偶数月21日発売）で刊行中。3DS・Wii UからNintendo Switch世代まで別冊付録や最新特集を届け、『ニンテンドードリーム』と並ぶ現役任天堂専門誌となっている。",
+            "colorPalette": {
+              "name": "Nintendo Red",
+              "color": "#ffffff",
+              "backgroundColor": "#e53935"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              },
+              {
+                "name": "刊行中",
+                "color": "#2e7d32"
+              }
+            ],
+            "imageUrls": [
+              "images/電撃Nintendo.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "ソフトバンク（Beep〜セガ専門誌〜ゲーマガ系譜）",
+      "order": 14,
+      "visible": true,
+      "attribute": {
+        "description": "伝説の総合誌『Beep』から『BEEP!メガドライブ』『セガサターンマガジン』『ドリームキャストマガジン』『ドリマガ』『ゲーマガ』へと27年以上にわたり通巻と熱い魂を継いだ直系ライン。",
+        "labels": [
+          {
+            "name": "ソフトバンク",
+            "color": "#0060a8"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1401,
+          "rowId": 14,
+          "name": "Beep（ビープ）",
+          "start": "1984-12-01T00:00:00",
+          "end": "1989-06-01T00:00:00",
+          "attribute": {
+            "description": "1984年12月（1985年1月号）創刊、1989年6月号で休刊。アーケード・パソコン・家庭用ゲームを横断し、ソノシート付録やゲーム音楽・開発者記事など日本のゲーム雑誌カルチャーの礎を築いた先駆的総合誌。",
+            "colorPalette": {
+              "name": "SoftBank Indigo",
+              "color": "#ffffff",
+              "backgroundColor": "#3949ab"
+            },
+            "labels": [
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              },
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/Beep.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1402,
+          "rowId": 14,
+          "name": "BEEP!メガドライブ",
+          "start": "1989-07-01T00:00:00",
+          "end": "1995-01-01T00:00:00",
+          "attribute": {
+            "description": "1989年夏に『Beep』のスピリットを受け継いで創刊（1990年5月号より月刊化）。読者投票企画「読者レース」や濃いセガ愛あふれる編集でメガドライバーの聖典となり、1995年2月号より『セガサターンマガジン』へ改題した。",
+            "colorPalette": {
+              "name": "Sega Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#0060a8"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/BEEP_メガドライブ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1403,
+          "rowId": 14,
+          "name": "セガサターンマガジン",
+          "start": "1995-01-01T00:00:00",
+          "end": "1998-11-01T00:00:00",
+          "attribute": {
+            "description": "1994年11月の増刊を経て1995年2月号より『BEEP!メガドライブ』から改題（愛称「サタマガ」）。セガサターン専門誌の筆頭として週刊化も果たし驚異的な熱量を誇った。1998年11月に『ドリームキャストマガジン』へ改題。",
+            "colorPalette": {
+              "name": "Sega Navy",
+              "color": "#ffffff",
+              "backgroundColor": "#1a237e"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/セガサターンマガジン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1404,
+          "rowId": 14,
+          "name": "ドリームキャストマガジン",
+          "start": "1998-11-01T00:00:00",
+          "end": "2001-05-01T00:00:00",
+          "attribute": {
+            "description": "1998年11月6日に『週刊ドリームキャストマガジン』として改題創刊（愛称「ドリマガ」）。熱い読者レースやGD-ROM付録でドリームキャスト時代を駆け抜け、セガのハード事業撤退に伴い2001年5月に総合誌『ドリマガ』へ改題。",
+            "colorPalette": {
+              "name": "Sega Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#0060a8"
+            },
+            "labels": [
+              {
+                "name": "セガ",
+                "color": "#0060a8"
+              }
+            ],
+            "imageUrls": [
+              "images/ドリームキャストマガジン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1405,
+          "rowId": 14,
+          "name": "ドリマガ",
+          "start": "2001-05-01T00:00:00",
+          "end": "2006-04-01T00:00:00",
+          "attribute": {
+            "description": "2001年5月に『ドリームキャストマガジン』から全ハード対応の総合ゲーム誌へリニューアル。セガ由来のコアな視点と深い開発インタビュー・DVD付録で独自の立ち位置を確立し、2006年5月号（3月末発売）より『ゲーマガ』へ改題。",
+            "colorPalette": {
+              "name": "SoftBank Indigo",
+              "color": "#ffffff",
+              "backgroundColor": "#3949ab"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/ドリマガ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1406,
+          "rowId": 14,
+          "name": "ゲーマガ",
+          "start": "2006-04-01T00:00:00",
+          "end": "2012-04-01T00:00:00",
+          "attribute": {
+            "description": "2006年5月号より『ドリマガ』から改題、2012年5月号（3月30日発売・通巻498号）をもって休刊。『Beep』から27年以上続いたソフトバンクのゲーム誌の系譜を締めくくった。",
+            "colorPalette": {
+              "name": "SoftBank Indigo",
+              "color": "#ffffff",
+              "backgroundColor": "#3949ab"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/ゲーマガ.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "ソフトバンク（任天堂・PlayStation専門誌）",
+      "order": 15,
+      "visible": true,
+      "attribute": {
+        "description": "スーパーファミコン発売と同時に立ち上げた『Theスーパーファミコン』、およびPS1〜PS2黄金期に週刊展開した『ザ・プレイステーション』などソフトバンクの主力ハード専門誌。",
+        "labels": [
+          {
+            "name": "ソフトバンク",
+            "color": "#0060a8"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1501,
+          "rowId": 15,
+          "name": "Theスーパーファミコン",
+          "start": "1990-11-01T00:00:00",
+          "end": "1996-05-01T00:00:00",
+          "attribute": {
+            "description": "1990年11月16日創刊（愛称「ザ・スー」）。スーパーファミコン発売直前に創刊され、豊富な画面写真と丁寧な攻略・レビューでSFC世代の定番誌に。1996年5月にNINTENDO 64専門誌『スーパー64』へ改題した。",
+            "colorPalette": {
+              "name": "SoftBank Indigo",
+              "color": "#ffffff",
+              "backgroundColor": "#3949ab"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/Theスーパーファミコン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1502,
+          "rowId": 15,
+          "name": "スーパー64",
+          "start": "1996-05-01T00:00:00",
+          "end": "1997-02-01T00:00:00",
+          "attribute": {
+            "description": "1996年5月に『Theスーパーファミコン』から改題されたNINTENDO 64専門誌だが、ハード初期のソフト供給の少なさも影響し、1997年1月3日号（通巻140号）をもって休刊となった。",
+            "colorPalette": {
+              "name": "Sega Navy",
+              "color": "#ffffff",
+              "backgroundColor": "#1a237e"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/スーパー64.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1503,
+          "rowId": 15,
+          "name": "ザ・プレイステーション（ザプレ）",
+          "start": "1994-11-01T00:00:00",
+          "end": "2005-02-01T00:00:00",
+          "attribute": {
+            "description": "1994年11月（1995年1月号）創刊、2005年1月28日発売の2月11日号（通巻400号）で休刊。途中『ザ・プレイステーション2』『ザプレ』へ改題し、週刊化や徹底攻略で『電撃PS』と双璧をなした。",
+            "colorPalette": {
+              "name": "PlayStation Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#1565c0"
+            },
+            "labels": [
+              {
+                "name": "PlayStation",
+                "color": "#1565c0"
+              }
+            ],
+            "imageUrls": [
+              "images/ザ・プレイステーション.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "JICC出版局・宝島社 / 独立系（ファミコン黎明期）",
+      "order": 16,
+      "visible": true,
+      "attribute": {
+        "description": "4大ファミコン誌の一角『ファミコン必勝本』から『HiPPON SUPER!』、さらに『月刊ゲームボーイ』『ハイスコア』など1980年代後半のファミコンブームを沸かせた名誌群。",
+        "labels": [
+          {
+            "name": "その他出版社",
+            "color": "#546e7a"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1601,
+          "rowId": 16,
+          "name": "ファミコン必勝本",
+          "start": "1986-03-01T00:00:00",
+          "end": "1991-01-01T00:00:00",
+          "attribute": {
+            "description": "1986年3月8日創刊（JICC出版局／現・宝島社）。4大ファミコン誌の一角として「フライデー」こと渋谷洋一らの個性的な編集と徹底攻略で熱狂的支持を集め、通巻100号の1990年12月号を経て『HiPPON SUPER!』へ改題した。",
+            "colorPalette": {
+              "name": "Classic Gray",
+              "color": "#ffffff",
+              "backgroundColor": "#546e7a"
+            },
+            "labels": [
+              {
+                "name": "4大ファミコン誌",
+                "color": "#b71c1c"
+              },
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミコン必勝本.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1602,
+          "rowId": 16,
+          "name": "HiPPON SUPER!（必本スーパー!）",
+          "start": "1991-01-01T00:00:00",
+          "end": "1995-12-01T00:00:00",
+          "attribute": {
+            "description": "1991年1月号に『ファミコン必勝本』から全ハード対応の総合ゲーム誌へ改題（1994年7月号より『必本スーパー!』）。1995年11月号まで刊行されたのち、後継の『64』『攻略の帝王』等へ移行（1998年5月休刊）。",
+            "colorPalette": {
+              "name": "Critique Slate",
+              "color": "#ffffff",
+              "backgroundColor": "#455a64"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/HiPPON_SUPER.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1603,
+          "rowId": 16,
+          "name": "月刊ゲームボーイ（マガジンボックス）",
+          "start": "1985-12-01T00:00:00",
+          "end": "1995-03-01T00:00:00",
+          "attribute": {
+            "description": "1985年12月創刊（任天堂の携帯ゲーム機より約3年半早い誌名）。『ファミマガ』に次ぐ最初期のファミコン専門誌として親しまれ、1994年9月号に『POWER GAMER!』へ改題後、1995年2月号をもって休刊した。",
+            "colorPalette": {
+              "name": "Classic Gray",
+              "color": "#ffffff",
+              "backgroundColor": "#546e7a"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/月刊ゲームボーイ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1604,
+          "rowId": 16,
+          "name": "ハイスコア (Hi-SCORE)",
+          "start": "1986-03-01T00:00:00",
+          "end": "1990-06-01T00:00:00",
+          "attribute": {
+            "description": "1986年2月の創刊ゼロ号を経て3月に正式創刊、1990年5月号で休刊（ハイスコアメディアワーク／英知出版）。ファミコンブーム全盛期に充実した攻略記事や付録で4大誌に迫る人気を博した。",
+            "colorPalette": {
+              "name": "Critique Slate",
+              "color": "#ffffff",
+              "backgroundColor": "#455a64"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/ハイスコア.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "総合出版社系（小学館・集英社・講談社・秋田書店）",
+      "order": 17,
+      "visible": true,
+      "attribute": {
+        "description": "少年漫画誌の編集ノウハウを武器に大手総合出版社が送り出したゲーム専門誌群。集英社の『Vジャンプ』は現在も刊行を続ける長寿誌となっている。",
+        "labels": [
+          {
+            "name": "総合出版社",
+            "color": "#f9a825"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1701,
+          "rowId": 17,
+          "name": "ファミコンチャンピオン（秋田書店）",
+          "start": "1986-07-01T00:00:00",
+          "end": "1989-09-01T00:00:00",
+          "attribute": {
+            "description": "1986年7月（8月号）創刊、1989年8月号で休刊。秋田書店発行のファミコン専門誌。攻略記事とオリジナルゲーム漫画連載を組み合わせ、ファミコン全盛期の少年層に親しまれた。",
+            "colorPalette": {
+              "name": "Kodansha Teal",
+              "color": "#ffffff",
+              "backgroundColor": "#00796b"
+            },
+            "labels": [
+              {
+                "name": "任天堂",
+                "color": "#e53935"
+              }
+            ],
+            "imageUrls": [
+              "images/ファミコンチャンピオン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1702,
+          "rowId": 17,
+          "name": "月刊PCエンジン（小学館）",
+          "start": "1988-11-01T00:00:00",
+          "end": "1994-04-01T00:00:00",
+          "attribute": {
+            "description": "1988年11月29日（1989年1月号）創刊、1994年3月号で休刊。小学館発行。ハドソン系タイトルや『桃太郎伝説』情報、見やすいカラー誌面で3大PCエンジン誌の一角を担った。",
+            "colorPalette": {
+              "name": "Shogakukan Yellow",
+              "color": "#000000",
+              "backgroundColor": "#f9a825"
+            },
+            "labels": [
+              {
+                "name": "PCエンジン",
+                "color": "#f57c00"
+              }
+            ],
+            "imageUrls": [
+              "images/月刊PCエンジン.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1703,
+          "rowId": 17,
+          "name": "Vジャンプ（集英社）",
+          "start": "1993-05-01T00:00:00",
+          "end": "2026-12-31T00:00:00",
+          "attribute": {
+            "description": "1993年5月発売の7月号より独立月刊創刊、現在も刊行中。『ドラゴンクエスト』『ファイナルファンタジー』『ドラゴンボール』などの最新ゲーム情報と漫画・カード付録を融合し、少年向けゲーム総合誌の定番として君臨している。",
+            "colorPalette": {
+              "name": "Jump Orange",
+              "color": "#ffffff",
+              "backgroundColor": "#ef6c00"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              },
+              {
+                "name": "刊行中",
+                "color": "#2e7d32"
+              }
+            ],
+            "imageUrls": [
+              "images/Vジャンプ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1704,
+          "rowId": 17,
+          "name": "GAME ON!（小学館）",
+          "start": "1993-12-01T00:00:00",
+          "end": "1997-01-01T00:00:00",
+          "attribute": {
+            "description": "1993年12月3日（1・2月号）創刊、1996年12月号で休刊。小学館が全ハード対応を目指して展開した総合ゲーム誌。次世代機戦争期の最新ソフト紹介やバラエティ豊かな企画で読者を楽しませた。",
+            "colorPalette": {
+              "name": "Shogakukan Yellow",
+              "color": "#000000",
+              "backgroundColor": "#f9a825"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/GAME_ON.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1705,
+          "rowId": 17,
+          "name": "覇王マガジン（講談社）",
+          "start": "1993-11-01T00:00:00",
+          "end": "1997-06-01T00:00:00",
+          "attribute": {
+            "description": "1993年11月に『スーパーゲームマガジン覇王』として創刊（1996年3月に『覇王マガジン』へ改題）、1997年5月号で休刊。『コミックボンボン』の姉妹誌として講談社のゲーム情報・攻略展開を担った。",
+            "colorPalette": {
+              "name": "Kodansha Teal",
+              "color": "#ffffff",
+              "backgroundColor": "#00796b"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              }
+            ],
+            "imageUrls": [
+              "images/覇王マガジン.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "ソニー・マガジンズ / リクルート（次世代機ブーム期）",
+      "order": 18,
+      "visible": true,
+      "attribute": {
+        "description": "32bit次世代機の登場とともに異業種・音楽出版系から参入し、洗練されたデザインと新しい読者層を開拓した90年代後半の象徴的ゲーム誌。",
+        "labels": [
+          {
+            "name": "その他出版社",
+            "color": "#546e7a"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1801,
+          "rowId": 18,
+          "name": "HYPERプレイステーション / 2",
+          "start": "1994-12-01T00:00:00",
+          "end": "2006-07-01T00:00:00",
+          "attribute": {
+            "description": "1994年12月創刊、2006年6月発売の8月号で休刊（途中『HYPERプレイステーション2』へ改題）。ソニー・マガジンズ発行。ソニーグループ直系の洗練された誌面と『HYPERプレイステーションRe-mix』のCD-ROM体験版で高い人気を誇った。",
+            "colorPalette": {
+              "name": "PlayStation Blue",
+              "color": "#ffffff",
+              "backgroundColor": "#1565c0"
+            },
+            "labels": [
+              {
+                "name": "PlayStation",
+                "color": "#1565c0"
+              }
+            ],
+            "imageUrls": [
+              "images/HYPERプレイステーション.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1802,
+          "rowId": 18,
+          "name": "じゅげむ (Jugem)",
+          "start": "1995-05-01T00:00:00",
+          "end": "2000-01-01T00:00:00",
+          "attribute": {
+            "description": "1995年5月創刊、1999年12月号（通巻58号）で休刊（リクルート→メディアファクトリー）。従来の少年向け攻略誌とは一線を画すスタイリッシュなレイアウトと高年齢層向けカルチャー視点で熱心なファンを獲得した。",
+            "colorPalette": {
+              "name": "Culture Teal",
+              "color": "#ffffff",
+              "backgroundColor": "#00695c"
+            },
+            "labels": [
+              {
+                "name": "総合誌",
+                "color": "#ef6c00"
+              },
+              {
+                "name": "批評・カルチャー",
+                "color": "#00695c"
+              }
+            ],
+            "imageUrls": [
+              "images/じゅげむ.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "批評・解析・カルチャー誌（マイクロデザイン・三才・太田出版）",
+      "order": 19,
+      "visible": true,
+      "attribute": {
+        "description": "メーカー広告を入れない辛口批評の『ゲーム批評』、改造・ハード解析の『ゲームラボ』、ゲームを文化批評へと高めた『CONTINUE』など、独自の視点で異彩を放った個性派誌群。",
+        "labels": [
+          {
+            "name": "その他出版社",
+            "color": "#546e7a"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 1901,
+          "rowId": 19,
+          "name": "ゲーム批評",
+          "start": "1994-10-01T00:00:00",
+          "end": "2006-05-01T00:00:00",
+          "attribute": {
+            "description": "1994年10月創刊、2006年4月（第69号）で休刊（マイクロデザイン出版局／現・マイクロマガジン社）。メーカー広告を一切掲載しない完全独立スタイルで、辛口レビューや業界構造批評を展開しゲームジャーナリズムの象徴となった。",
+            "colorPalette": {
+              "name": "Critique Slate",
+              "color": "#ffffff",
+              "backgroundColor": "#455a64"
+            },
+            "labels": [
+              {
+                "name": "批評・カルチャー",
+                "color": "#00695c"
+              }
+            ],
+            "imageUrls": [
+              "images/ゲーム批評.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1902,
+          "rowId": 19,
+          "name": "ゲームラボ（月刊誌時代）",
+          "start": "1994-10-01T00:00:00",
+          "end": "2017-07-01T00:00:00",
+          "attribute": {
+            "description": "1994年10月号に『バックアップ活用テクニック』からリニューアル創刊、2017年6月発売の7月号で月刊誌として休刊（2018年以降は年2回ペースのムックとして継続中）。三才ブックス発行。ハード解析・改造コード・裏技研究の牙城。",
+            "colorPalette": {
+              "name": "Critique Slate",
+              "color": "#ffffff",
+              "backgroundColor": "#455a64"
+            },
+            "labels": [
+              {
+                "name": "批評・カルチャー",
+                "color": "#00695c"
+              }
+            ],
+            "imageUrls": [
+              "images/ゲームラボ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1903,
+          "rowId": 19,
+          "name": "CONTINUE（第1期）",
+          "start": "2001-03-01T00:00:00",
+          "end": "2010-03-01T00:00:00",
+          "attribute": {
+            "description": "2001年3月創刊、2010年2月のVol.50をもって一度休刊（太田出版）。テレビゲームを中心にアニメ・漫画・音楽を横断し、クリエイターの超ロングインタビューや徹底特集でゲームカルチャー批評を切り拓いた。",
+            "colorPalette": {
+              "name": "Culture Teal",
+              "color": "#ffffff",
+              "backgroundColor": "#00695c"
+            },
+            "labels": [
+              {
+                "name": "批評・カルチャー",
+                "color": "#00695c"
+              }
+            ],
+            "imageUrls": [
+              "images/CONTINUE_1st.jpg"
+            ]
+          }
+        },
+        {
+          "id": 1904,
+          "rowId": 19,
+          "name": "CONTINUE（復刊〜）",
+          "start": "2018-01-01T00:00:00",
+          "end": "2026-12-31T00:00:00",
+          "attribute": {
+            "description": "2018年1月に約8年ぶりとなるVol.51で復刊。以降も隔月・不定期ペースで刊行を続け、2026年にはVol.90を超えるなどゲーム・サブカルチャー批評誌として現役で歴史を刻み続けている。",
+            "colorPalette": {
+              "name": "Culture Teal",
+              "color": "#ffffff",
+              "backgroundColor": "#00695c"
+            },
+            "labels": [
+              {
+                "name": "批評・カルチャー",
+                "color": "#00695c"
+              },
+              {
+                "name": "刊行中",
+                "color": "#2e7d32"
+              }
+            ],
+            "imageUrls": [
+              "images/CONTINUE_2nd.jpg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "projectId": "e9a4c7b2-3d81-4f6e-a5c2-7b9d1e4f8a3c",
+      "name": "レトロ・中古ゲーム専門誌（ユーズド・ゲームズ〜ゲームサイド）",
+      "order": 20,
+      "visible": true,
+      "attribute": {
+        "description": "「時代を逆走する」を掲げ、アーケードや旧世代家庭用ゲームの名作・隠れた傑作を掘り下げたレトロゲーム専門誌の系譜。",
+        "labels": [
+          {
+            "name": "その他出版社",
+            "color": "#546e7a"
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": 2001,
+          "rowId": 20,
+          "name": "ユーズド・ゲームズ",
+          "start": "1996-07-01T00:00:00",
+          "end": "2002-05-01T00:00:00",
+          "attribute": {
+            "description": "1996年7月創刊（キルタイムコミュニケーション）、2002年春（通巻22号）まで刊行。最新ハード競争の真っ只中で旧世代機や中古ソフトに光を当てたレトロゲーム専門誌の先駆け。",
+            "colorPalette": {
+              "name": "Retro Olive",
+              "color": "#ffffff",
+              "backgroundColor": "#558b2f"
+            },
+            "labels": [
+              {
+                "name": "レトロゲーム",
+                "color": "#558b2f"
+              },
+              {
+                "name": "批評・カルチャー",
+                "color": "#00695c"
+              }
+            ],
+            "imageUrls": [
+              "images/ユーズド・ゲームズ.jpg"
+            ]
+          }
+        },
+        {
+          "id": 2002,
+          "rowId": 20,
+          "name": "ユーゲー",
+          "start": "2002-05-01T00:00:00",
+          "end": "2006-08-01T00:00:00",
+          "attribute": {
+            "description": "2002年5月に『ユーズド・ゲームズ』と『ナイスゲームズ』が統合しマイクロマガジン社より創刊（全25号）。アーケードや8bit/16bit家庭用機のディープな特集でコアファンに愛され、2006年8月に『ゲームサイド』へ改題した。",
+            "colorPalette": {
+              "name": "Retro Olive",
+              "color": "#ffffff",
+              "backgroundColor": "#558b2f"
+            },
+            "labels": [
+              {
+                "name": "レトロゲーム",
+                "color": "#558b2f"
+              },
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              }
+            ],
+            "imageUrls": [
+              "images/ユーゲー.jpg"
+            ]
+          }
+        },
+        {
+          "id": 2003,
+          "rowId": 20,
+          "name": "ゲームサイド (GAMESIDE)",
+          "start": "2006-08-01T00:00:00",
+          "end": "2010-09-01T00:00:00",
+          "attribute": {
+            "description": "2006年8月に『ユーゲー』から改題、2010年8月号（Vol.24）で本誌休刊（のち『シューティングゲームサイド』等の別冊シリーズを2015年まで展開）。アーケード・家庭用を問わず古今の名作を深掘りしたコアゲーマーのバイブル。",
+            "colorPalette": {
+              "name": "Retro Olive",
+              "color": "#ffffff",
+              "backgroundColor": "#558b2f"
+            },
+            "labels": [
+              {
+                "name": "レトロゲーム",
+                "color": "#558b2f"
+              },
+              {
+                "name": "アーケード",
+                "color": "#d32f2f"
+              }
+            ],
+            "imageUrls": [
+              "images/ゲームサイド.jpg"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
