@@ -56,6 +56,7 @@ import {
   createAssigneesCellEditor,
   createNameCellEditor,
 } from '@/modules/ganttChartCustomRendering'
+import { attachCursorBasedTaskTooltip } from '@/modules/taskTooltipPositioning'
 import { useProjectStore } from '@/stores/useProjectStore'
 import { useUserStore } from '@/stores/useUserStore'
 import {
@@ -6343,9 +6344,11 @@ export const useGanttChartView = () => {
   // マウス位置の追跡
   const lastMouseX = ref(0)
   const lastMouseY = ref(0)
+  let hasMousePosition = false
   const handleMouseMove = (e: MouseEvent) => {
     lastMouseX.value = e.clientX
     lastMouseY.value = e.clientY
+    hasMousePosition = true
   }
 
   // mousemoveとfocusのイベントリスナー
@@ -6353,6 +6356,19 @@ export const useGanttChartView = () => {
     window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('focus', checkClipboardData)
   }
+
+  // タスクツールチップの表示位置をバー中央ではなくマウスカーソルの X 座標基準に補正
+  watch(
+    () => ganttChartRef.value?.element,
+    (chartEl, _prev, onCleanup) => {
+      if (!chartEl) return
+      const detach = attachCursorBasedTaskTooltip(chartEl, () =>
+        hasMousePosition ? lastMouseX.value : null,
+      )
+      onCleanup(detach)
+    },
+    { immediate: true },
+  )
 
   const handleCreateNewTask = async (date: Date, rowId: string) => {
     chartContextMenu.value.visible = false
