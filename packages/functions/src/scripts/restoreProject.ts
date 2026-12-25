@@ -93,28 +93,52 @@ const updateDependencies = (attribute: any, taskIdMap: Map<string, string>): any
 }
 
 // 画像 URL リスト内の旧ファイル名参照を新しいダウンロード URL に置換するヘルパー
-const updateImageUrls = (imageUrls: any[], urlMap: Map<string, string>): string[] => {
+export const updateImageUrls = (imageUrls: any[], urlMap: Map<string, string>): string[] => {
   if (!Array.isArray(imageUrls) || urlMap.size === 0) return imageUrls
+
+  const normalizedUrlMap = new Map<string, string>()
+  for (const [fileName, newUrl] of urlMap.entries()) {
+    normalizedUrlMap.set(fileName.normalize('NFC'), newUrl)
+  }
+
+  const lookupByFileName = (fileName: string | undefined): string | undefined => {
+    if (!fileName) return undefined
+    return urlMap.get(fileName) ?? normalizedUrlMap.get(fileName.normalize('NFC'))
+  }
+
   return imageUrls.map((url) => {
     if (typeof url !== 'string') return url
+    const trimmed = url.trim()
+    if (!trimmed) return url
+
     // 1. Storage URL から抽出したファイル名での完全一致を優先
-    const extractedPath = extractStoragePathFromUrl(url)
+    const extractedPath = extractStoragePathFromUrl(trimmed)
     if (extractedPath) {
       const extractedFileName = extractedPath.split('/').pop()
-      if (extractedFileName && urlMap.has(extractedFileName)) {
-        return urlMap.get(extractedFileName)!
-      }
+      const matched = lookupByFileName(extractedFileName)
+      if (matched) return matched
     }
-    // 2. フォールバック（相対パスやエンコード形式の互換対応）
-    for (const [fileName, newUrl] of urlMap.entries()) {
-      if (
-        url === fileName ||
-        url.endsWith(`/${fileName}`) ||
-        url.includes(encodeURIComponent(fileName))
-      ) {
-        return newUrl
-      }
+
+    // 2. ローカル相対パス (`images/{fileName}`, `./images/{fileName}`, `{fileName}`) の完全一致
+    const normalizedRel = trimmed.replace(/\\/g, '/').replace(/^\.\//, '')
+    const relFileName = normalizedRel.startsWith('images/')
+      ? normalizedRel.slice('images/'.length)
+      : normalizedRel
+    const directMatch = lookupByFileName(relFileName)
+    if (directMatch) return directMatch
+
+    // 3. フォールバック（クエリ除去・デコード後の末尾パスセグメント完全一致のみ許可し、部分一致誤爆を防止）
+    const withoutQuery = trimmed.split(/[?#]/, 1)[0] ?? trimmed
+    let decodedWithoutQuery = withoutQuery
+    try {
+      decodedWithoutQuery = decodeURIComponent(withoutQuery)
+    } catch {
+      // デコード不可な文字列はそのまま扱う
     }
+    const tailFileName = decodedWithoutQuery.replace(/\\/g, '/').split('/').pop()
+    const tailMatch = lookupByFileName(tailFileName)
+    if (tailMatch) return tailMatch
+
     return url
   })
 }
@@ -228,7 +252,8 @@ const restoreImagesFromZip = async (
     const origFileName = entry.fileName.slice('images/'.length)
     if (!isSafeStorageFileName(origFileName)) continue
 
-    const meta = metadataList.find((m) => m.fileName === origFileName)
+    const normalizedOrigFileName = origFileName.normalize('NFC')
+    const meta = metadataList.find((m) => m.fileName.normalize('NFC') === normalizedOrigFileName)
     const safeContentType = resolveSafeImageMimeType(meta?.contentType, origFileName)
     if (!safeContentType) continue
 
