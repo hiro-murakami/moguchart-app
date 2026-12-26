@@ -13,16 +13,29 @@ import { downloadBlobFromStorage, uploadRestoreFileToStorage } from '@/modules/z
 import { inspectRestoreFolder } from '@/modules/folderRestore'
 import { useConfirm } from '@/composables/useConfirm'
 import { useSnackbar } from '@/composables/useSnackbar'
-import type { Project, ProjectGranularity, GanttTask, TaskAttribute } from '@functions/types/shared'
+import type {
+  Project,
+  ProjectGranularity,
+  ProjectTag,
+  GanttTask,
+  TaskAttribute,
+} from '@functions/types/shared'
 import { ref, watch, computed, nextTick } from 'vue'
 import dayjs from 'dayjs'
 import { toDateTimeString } from '@/modules/utils'
+import { UNTAGGED_VALUE } from '@/modules/constants'
+import {
+  collectAvailableTags,
+  collectTagStats,
+  normalizeProjectTags,
+  type ProjectTagStat,
+} from '@/modules/projectTags'
 
 import { useProjectStore } from '@/stores/useProjectStore'
 import { useUserStore } from '@/stores/useUserStore'
 import { storeToRefs } from 'pinia'
 
-export type ProjectListTab = 'main' | 'starred' | 'archived'
+export type ProjectListTab = 'my' | 'public' | 'starred' | 'archived'
 
 export const useProjectListDialog = (
   props: { modelValue: boolean },
@@ -42,17 +55,24 @@ export const useProjectListDialog = (
   const downloading = ref(false)
   const restoring = ref(false)
   const archiving = ref(false)
-  const activeTab = ref<ProjectListTab>('main')
+  const tagSaving = ref(false)
+  const activeTab = ref<ProjectListTab>('my')
   const showArchived = computed(() => activeTab.value === 'archived')
   const searchQuery = ref('')
+  const includedTags = ref<string[]>([])
+  const excludedTags = ref<string[]>([])
   const isProjectDetailDialogVisible = ref(false)
   const projectToEdit = ref<Project | null>(null)
   const isDuplicateMode = ref(false)
   const initialGranularity = ref<ProjectGranularity>('daily')
   const isSlideScheduleDialogVisible = ref(false)
   const slideScheduleSaving = ref(false)
+  const isTagEditDialogVisible = ref(false)
+  const projectToEditTags = ref<Project | null>(null)
   const confirm = useConfirm()
   const snackbar = useSnackbar()
+
+  let hasManualTabSelectionDuringOpen = false
 
   const isStarred = (projectId: string): boolean => {
     return userStore.isProjectStarred(projectId)
@@ -71,15 +91,158 @@ export const useProjectListDialog = (
     }
   }
 
-  /** タブ状態（メイン / スター付き / アーカイブ済） + フリーワードでフィルタリングされたプロジェクト一覧 */
-  const filteredProjects = computed(() => {
-    let list: Project[]
-    if (activeTab.value === 'archived') {
-      list = projects.value.filter((p) => p.attribute?.archived)
-    } else if (activeTab.value === 'starred') {
-      list = projects.value.filter((p) => !p.attribute?.archived && isStarred(p.id))
+  /** 各タブのベースプロジェクト一覧 */
+  const myProjects = computed(() =>
+    projects.value.filter((p) => !p.attribute?.archived && !p.public),
+  )
+  const publicProjects = computed(() =>
+    projects.value.filter((p) => !p.attribute?.archived && !!p.public),
+  )
+  const starredProjects = computed(() =>
+    projects.value.filter((p) => !p.attribute?.archived && isStarred(p.id)),
+  )
+  const archivedProjects = computed(() => projects.value.filter((p) => !!p.attribute?.archived))
+
+  const tabCounts = computed<Record<ProjectListTab, number>>(() => ({
+    my: myProjects.value.length,
+    public: publicProjects.value.length,
+    starred: starredProjects.value.length,
+    archived: archivedProjects.value.length,
+  }))
+
+  /** 現在開いているタブに属するプロジェクト一覧（タグ・検索フィルタ適用前） */
+  const tabProjects = computed<Project[]>(() => {
+    switch (activeTab.value) {
+      case 'public':
+        return publicProjects.value
+      case 'starred':
+        return starredProjects.value
+      case 'archived':
+        return archivedProjects.value
+      case 'my':
+      default:
+        return myProjects.value
+    }
+  })
+
+  /** 現在のタブ内に存在するタグの集計一覧 */
+  const currentTabTags = computed<ProjectTagStat[]>(() => collectTagStats(tabProjects.value))
+
+  /** 現在のタブ内でタグが未設定のプロジェクト件数 */
+  const untaggedCount = computed<number>(
+    () =>
+      tabProjects.value.filter((p) => normalizeProjectTags(p.attribute?.tags).length === 0).length,
+  )
+
+  /** 全プロジェクトから収集した既存タグ候補（クイックタグ編集ダイアログ用） */
+  const allAvailableTags = computed<ProjectTag[]>(() => collectAvailableTags(projects.value))
+
+  /** タグ名から代表色を取得するマップ（現在のタブ優先、なければ全プロジェクトから） */
+  const tagColorMap = computed<Map<string, string>>(() => {
+    const map = new Map<string, string>()
+    for (const t of allAvailableTags.value) {
+      map.set(t.name.toLowerCase(), t.color)
+    }
+    for (const t of currentTabTags.value) {
+      map.set(t.name.toLowerCase(), t.color)
+    }
+    return map
+  })
+
+  const getTagColor = (tagName: string): string => {
+    if (tagName === UNTAGGED_VALUE) return '#78909c'
+    return tagColorMap.value.get(tagName.toLowerCase()) || '#5c6bc0'
+  }
+
+  const getTagDisplayName = (tagKey: string): string => {
+    return tagKey === UNTAGGED_VALUE ? 'タグなし' : tagKey
+  }
+
+  const isTagIncluded = (tagKey: string): boolean => {
+    const lower = tagKey.toLowerCase()
+    return includedTags.value.some((t) => t.toLowerCase() === lower)
+  }
+
+  const isTagExcluded = (tagKey: string): boolean => {
+    const lower = tagKey.toLowerCase()
+    return excludedTags.value.some((t) => t.toLowerCase() === lower)
+  }
+
+  const toggleIncludeTag = (tagKey: string) => {
+    const lower = tagKey.toLowerCase()
+    if (isTagIncluded(tagKey)) {
+      includedTags.value = includedTags.value.filter((t) => t.toLowerCase() !== lower)
     } else {
-      list = projects.value.filter((p) => !p.attribute?.archived)
+      excludedTags.value = excludedTags.value.filter((t) => t.toLowerCase() !== lower)
+      includedTags.value = [...includedTags.value, tagKey]
+    }
+  }
+
+  const toggleExcludeTag = (tagKey: string) => {
+    const lower = tagKey.toLowerCase()
+    if (isTagExcluded(tagKey)) {
+      excludedTags.value = excludedTags.value.filter((t) => t.toLowerCase() !== lower)
+    } else {
+      includedTags.value = includedTags.value.filter((t) => t.toLowerCase() !== lower)
+      excludedTags.value = [...excludedTags.value, tagKey]
+    }
+  }
+
+  const removeIncludedTag = (tagKey: string) => {
+    const lower = tagKey.toLowerCase()
+    includedTags.value = includedTags.value.filter((t) => t.toLowerCase() !== lower)
+  }
+
+  const removeExcludedTag = (tagKey: string) => {
+    const lower = tagKey.toLowerCase()
+    excludedTags.value = excludedTags.value.filter((t) => t.toLowerCase() !== lower)
+  }
+
+  const clearTagFilters = () => {
+    includedTags.value = []
+    excludedTags.value = []
+  }
+
+  const clearAllFilters = () => {
+    clearTagFilters()
+    searchQuery.value = ''
+  }
+
+  const hasActiveTagFilter = computed(
+    () => includedTags.value.length > 0 || excludedTags.value.length > 0,
+  )
+
+  const selectTab = (tab: ProjectListTab) => {
+    hasManualTabSelectionDuringOpen = true
+    activeTab.value = tab
+  }
+
+  watch(activeTab, () => {
+    clearTagFilters()
+  })
+
+  /** タブ + タグ絞り込み（含む=OR / 除外=NOT） + フリーワード（名前・説明・タグ名）でフィルタリングされた一覧 */
+  const filteredProjects = computed(() => {
+    let list = tabProjects.value
+
+    if (includedTags.value.length > 0) {
+      const includeSet = new Set(includedTags.value.map((t) => t.toLowerCase()))
+      const includeUntagged = includeSet.has(UNTAGGED_VALUE.toLowerCase())
+      list = list.filter((p) => {
+        const tags = normalizeProjectTags(p.attribute?.tags)
+        if (tags.length === 0) return includeUntagged
+        return tags.some((t) => includeSet.has(t.name.toLowerCase()))
+      })
+    }
+
+    if (excludedTags.value.length > 0) {
+      const excludeSet = new Set(excludedTags.value.map((t) => t.toLowerCase()))
+      const excludeUntagged = excludeSet.has(UNTAGGED_VALUE.toLowerCase())
+      list = list.filter((p) => {
+        const tags = normalizeProjectTags(p.attribute?.tags)
+        if (tags.length === 0) return !excludeUntagged
+        return !tags.some((t) => excludeSet.has(t.name.toLowerCase()))
+      })
     }
 
     const q = (searchQuery.value ?? '').trim().toLowerCase()
@@ -87,7 +250,10 @@ export const useProjectListDialog = (
       list = list.filter((p) => {
         const name = (p.name ?? '').toLowerCase()
         const desc = (p.attribute?.description ?? '').toLowerCase()
-        return name.includes(q) || desc.includes(q)
+        const tagMatch = normalizeProjectTags(p.attribute?.tags).some((t) =>
+          t.name.toLowerCase().includes(q),
+        )
+        return name.includes(q) || desc.includes(q) || tagMatch
       })
     }
     return list
@@ -113,6 +279,10 @@ export const useProjectListDialog = (
       .replace(/'/g, '&#39;')
   }
 
+  const getNormalizedTags = (project: Project): ProjectTag[] => {
+    return normalizeProjectTags(project.attribute?.tags)
+  }
+
   const fetchProjects = async (isFirst: boolean = false) => {
     loading.value = true
     try {
@@ -127,12 +297,21 @@ export const useProjectListDialog = (
     }
   }
 
+  const resolveInitialTab = (): ProjectListTab => {
+    return myProjects.value.length > 0 ? 'my' : 'public'
+  }
+
   watch(
     () => props.modelValue,
-    (val) => {
+    async (val) => {
       if (val) {
-        activeTab.value = 'main'
-        fetchProjects(true)
+        hasManualTabSelectionDuringOpen = false
+        clearAllFilters()
+        activeTab.value = projects.value.length > 0 ? resolveInitialTab() : 'my'
+        await fetchProjects(true)
+        if (!hasManualTabSelectionDuringOpen) {
+          activeTab.value = resolveInitialTab()
+        }
       }
     },
   )
@@ -140,9 +319,8 @@ export const useProjectListDialog = (
   const headers = [
     { title: 'プロジェクト名', key: 'project' },
     { title: '説明', key: 'attribute.description' },
-    { title: '期間', key: 'period', sortable: false, width: '150px' },
-    { title: 'モード', key: 'granularity', sortable: false, width: '80px' },
-    { title: '操作', key: 'actions', sortable: false, width: '220px' },
+    { title: '期間', key: 'period', sortable: false, width: '165px' },
+    { title: '操作', key: 'actions', sortable: false, width: '124px' },
   ]
 
   const close = () => {
@@ -158,6 +336,43 @@ export const useProjectListDialog = (
     projectToEdit.value = project
     isDuplicateMode.value = false
     isProjectDetailDialogVisible.value = true
+  }
+
+  const openTagEditDialog = (project: Project) => {
+    projectToEditTags.value = project
+    isTagEditDialogVisible.value = true
+  }
+
+  const saveProjectTags = async (tags: ProjectTag[]) => {
+    const target = projectToEditTags.value
+    if (!target) return
+
+    tagSaving.value = true
+    try {
+      const normalized = normalizeProjectTags(tags)
+      const updatedProject = {
+        ...target,
+        attribute: {
+          ...target.attribute,
+          tags: normalized.length > 0 ? normalized : undefined,
+        },
+      }
+      await upsertProjectScript(updatedProject as any)
+      isTagEditDialogVisible.value = false
+      await fetchProjects()
+      snackbar({
+        message: 'タグを更新しました。',
+        color: 'success',
+      })
+    } catch (e) {
+      console.error(e)
+      snackbar({
+        message: 'タグの更新に失敗しました。',
+        color: 'error',
+      })
+    } finally {
+      tagSaving.value = false
+    }
   }
 
   const handleOpenSlideSchedule = async () => {
@@ -270,7 +485,9 @@ export const useProjectListDialog = (
 
         // 開始日が元と異なる場合、newStartDate を渡してタスク・マイルストーンをスライドさせる
         const newStartDate =
-          originalProject.start && project.start && project.start.slice(0, 10) !== originalProject.start.slice(0, 10)
+          originalProject.start &&
+          project.start &&
+          project.start.slice(0, 10) !== originalProject.start.slice(0, 10)
             ? project.start
             : undefined
         const projectId = await duplicateProjectScript({
@@ -384,7 +601,11 @@ export const useProjectListDialog = (
       await fetchProjects()
     } catch (e: any) {
       console.error(e)
-      if (uploadedStoragePath && typeof e?.message === 'string' && e.message.includes('PROJECT_EXISTS')) {
+      if (
+        uploadedStoragePath &&
+        typeof e?.message === 'string' &&
+        e.message.includes('PROJECT_EXISTS')
+      ) {
         const result = await confirm({
           title: 'プロジェクトの復元',
           message: '同じIDを持つプロジェクトが既に存在します。<br>どのように復元しますか？',
@@ -437,7 +658,10 @@ export const useProjectListDialog = (
   }
 
   const formatFileNamePreview = (names: string[], limit = 5): string => {
-    const shown = names.slice(0, limit).map((name) => escapeHtml(name)).join(', ')
+    const shown = names
+      .slice(0, limit)
+      .map((name) => escapeHtml(name))
+      .join(', ')
     if (names.length > limit) {
       return `${shown} ほか ${names.length - limit} 件`
     }
@@ -498,7 +722,10 @@ export const useProjectListDialog = (
 
     try {
       const result = await exportProjectZip(project.id)
-      await downloadBlobFromStorage(result.storagePath, result.fileName || `${project.name}.json.zip`)
+      await downloadBlobFromStorage(
+        result.storagePath,
+        result.fileName || `${project.name}.json.zip`,
+      )
     } catch (e) {
       console.error(e)
       snackbar({
@@ -578,6 +805,10 @@ export const useProjectListDialog = (
   return {
     projects,
     filteredProjects,
+    tabCounts,
+    currentTabTags,
+    untaggedCount,
+    allAvailableTags,
     loading,
     saving,
     duplicateSaving,
@@ -585,11 +816,27 @@ export const useProjectListDialog = (
     downloading,
     restoring,
     archiving,
+    tagSaving,
     activeTab,
+    selectTab,
     showArchived,
     isStarred,
     toggleStar,
     searchQuery,
+    includedTags,
+    excludedTags,
+    hasActiveTagFilter,
+    isTagIncluded,
+    isTagExcluded,
+    toggleIncludeTag,
+    toggleExcludeTag,
+    removeIncludedTag,
+    removeExcludedTag,
+    clearTagFilters,
+    clearAllFilters,
+    getTagColor,
+    getTagDisplayName,
+    getNormalizedTags,
     highlightText,
     isProjectDetailDialogVisible,
     projectToEdit,
@@ -597,10 +844,14 @@ export const useProjectListDialog = (
     initialGranularity,
     isSlideScheduleDialogVisible,
     slideScheduleSaving,
+    isTagEditDialogVisible,
+    projectToEditTags,
     headers,
     fetchProjects,
     selectProject,
     editProject,
+    openTagEditDialog,
+    saveProjectTags,
     newProject,
     saveProject,
     deleteProject,

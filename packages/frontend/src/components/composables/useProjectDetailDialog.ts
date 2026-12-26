@@ -1,6 +1,8 @@
-import type { AutoScheduleCalendarMode, AutoScheduleMode, ColorPalette, CustomNonWorkingDate, Label, Milestone, Project, User, ProjectGranularity, QuarterStartMonth } from '@functions/types/shared'
+import type { AutoScheduleCalendarMode, AutoScheduleMode, ColorPalette, CustomNonWorkingDate, Label, Milestone, Project, ProjectTag, User, ProjectGranularity, QuarterStartMonth } from '@functions/types/shared'
 import { upsertUser, selectProjectUsers } from '@/modules/scripts'
 import { useUserStore } from '@/stores/useUserStore'
+import { useProjectStore } from '@/stores/useProjectStore'
+import { collectAvailableTags, normalizeProjectTags } from '@/modules/projectTags'
 import { DEFAULT_COLOR_PALETTES } from '@functions/types/shared'
 import { isEqual, debounce } from 'lodash'
 import { computed, ref, watch, nextTick } from 'vue'
@@ -24,10 +26,12 @@ export type ProjectDetailDialogEmits = {
 export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: ProjectDetailDialogEmits) {
   const { confirmAndClose } = useDiscardConfirm()
   const userStore = useUserStore()
+  const projectStore = useProjectStore()
   const form = ref<VForm | null>(null)
   const formValid = ref(false)
   const localName = ref('')
   const localDescription = ref('')
+  const localTags = ref<ProjectTag[]>([])
   const localStart = ref('')
   const localEnd = ref('')
   const localPublic = ref(false)
@@ -107,6 +111,9 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
   })
 
 
+  /** 全プロジェクトから収集した既存タグ候補（色付き） */
+  const availableProjectTags = computed<ProjectTag[]>(() => collectAvailableTags(projectStore.projects))
+
   const isEdit = computed(() => !!props.project)
   const title = computed(() => {
     if (props.isDuplicate) return 'プロジェクト複製'
@@ -122,9 +129,10 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
             loadProjectUsers(props.project.id)
           }
           if (props.isDuplicate) {
-            // 複製モード
+            // 複製モード（タグは公開サンプル等からの引き継ぎを避けるため空で初期化）
             localName.value = `${props.project.name}のコピー`
             localDescription.value = props.project.attribute.description || ''
+            localTags.value = []
             localStart.value = props.project.start
             localEnd.value = props.project.end
             localPublic.value = false
@@ -189,6 +197,9 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
             // 編集モード
             localName.value = props.project.name
             localDescription.value = props.project.attribute.description || ''
+            localTags.value = props.project.attribute.tags
+              ? props.project.attribute.tags.map((t) => ({ ...t }))
+              : []
             localStart.value = props.project.start
             localEnd.value = props.project.end
             localPublic.value = props.project.public
@@ -238,6 +249,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
           // 新規追加モード
           localName.value = ''
           localDescription.value = ''
+          localTags.value = []
           localStart.value = ''
           localEnd.value = ''
           localPublic.value = false
@@ -294,6 +306,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
       return (
         localName.value !== '' ||
         localDescription.value !== '' ||
+        localTags.value.length > 0 ||
         localStart.value !== '' ||
         localEnd.value !== '' ||
         localPublic.value !== false ||
@@ -318,6 +331,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
       )
     }
     // 編集モード: 元の値と比較
+    const originalTags = props.project.attribute.tags || []
     const originalColorPalettes = props.project.attribute.colorPalettes || []
     const originalLabels = props.project.attribute.labels || []
     const originalMilestones = props.project.attribute.milestones || []
@@ -328,6 +342,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
     return (
       localName.value !== props.project.name ||
       localDescription.value !== (props.project.attribute.description || '') ||
+      !isEqual(localTags.value, originalTags) ||
       localStart.value !== props.project.start ||
       localEnd.value !== props.project.end ||
       localPublic.value !== props.project.public ||
@@ -395,6 +410,8 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
         ...(d.color ? { color: d.color } : {}),
       }))
 
+    const normalizedTags = normalizeProjectTags(localTags.value)
+
     const projectData: Partial<Project> = {
       name: localName.value,
       start: localStart.value,
@@ -403,6 +420,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
       attribute: {
         ...props.project?.attribute,
         description: localDescription.value,
+        tags: normalizedTags.length > 0 ? normalizedTags : undefined,
         colorPalettes: localColorPalettes.value,
         labels: localLabels.value,
         milestones: localMilestones.value.length > 0 ? localMilestones.value : undefined,
@@ -454,6 +472,8 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
     formValid,
     localName,
     localDescription,
+    localTags,
+    availableProjectTags,
     localStart,
     localEnd,
     localPublic,

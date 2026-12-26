@@ -116,6 +116,14 @@ export type Label = {
   color: string
 }
 
+/** プロジェクトに付与するタグ */
+export type ProjectTag = {
+  /** タグ名 */
+  name: string
+  /** カラーコード */
+  color: string
+}
+
 /** プロジェクトごとの設定 */
 export type ProjectSettings = {
   /** ズームレベル（1日あたりのpx数）: 日単位表示時に使用 */
@@ -343,6 +351,8 @@ export type AutoScheduleCalendarMode = 'calendar' | 'weekends' | 'weekends-holid
 export type ProjectAttribute = {
   /** プロジェクトの説明 */
   description?: string
+  /** プロジェクトに付与するタグ一覧 */
+  tags?: ProjectTag[]
   /** プロジェクトで使用可能なカラーパレット一覧 */
   colorPalettes?: ColorPalette[]
   /** プロジェクトで使用可能なラベル一覧 */

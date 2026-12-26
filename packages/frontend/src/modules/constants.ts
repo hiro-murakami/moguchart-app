@@ -1,5 +1,6 @@
 export const DEFAULT_TASK_COLOR = '#3b82f6'
 export const UNLABELED_VALUE = '__unlabeled__'
+export const UNTAGGED_VALUE = '__untagged__'
 
 // --- 基準ピクセル・サイズ定数 ---
 export const DEFAULT_PX_PER_DAY = 28

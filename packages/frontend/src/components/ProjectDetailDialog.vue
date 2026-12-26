@@ -13,6 +13,7 @@ import { granularityToInputType } from '@/modules/utils'
 import { useProjectDetailDialog } from './composables/useProjectDetailDialog'
 import ProjectMembersTable from './ProjectMembersTable.vue'
 import NonWorkingDateInput from './common/NonWorkingDateInput.vue'
+import ProjectTagInput from './common/ProjectTagInput.vue'
 import dayjs from 'dayjs'
 
 const props = defineProps<{
@@ -34,6 +35,8 @@ const {
   formValid,
   localName,
   localDescription,
+  localTags,
+  availableProjectTags,
   localStart,
   localEnd,
   localPublic,
@@ -71,6 +74,14 @@ const {
 
 const openSlideSchedule = () => {
   emit('open-slide-schedule')
+}
+
+const projectTagInputRef = ref<InstanceType<typeof ProjectTagInput> | null>(null)
+
+const handleSave = () => {
+  const committed = projectTagInputRef.value?.commitPendingInput() ?? true
+  if (!committed) return
+  save()
 }
 
 const autoScheduleModeOptions = [
@@ -307,6 +318,19 @@ watch(
                         hide-details="auto"
                         :rules="[inputRules.within(1024)]"
                         class="mb-3"
+                      />
+                    </v-col>
+                    <v-col cols="12" class="mb-3">
+                      <div class="d-flex align-center mb-1">
+                        <span class="text-caption text-medium-emphasis mr-2">タグ</span>
+                        <HelpText
+                          text="プロジェクト一覧での分類や絞り込みに使うタグを設定します。複数設定でき、閲覧者にも表示されます（付与したタグをクリックすると色を変更できます）"
+                        />
+                      </div>
+                      <ProjectTagInput
+                        ref="projectTagInputRef"
+                        v-model="localTags"
+                        :available-tags="availableProjectTags"
                       />
                     </v-col>
                     <v-col cols="6">
@@ -743,7 +767,7 @@ watch(
           variant="flat"
           :loading="props.saving"
           :disabled="props.saving"
-          @click="save"
+          @click="handleSave"
           class="ml-2"
         >
           OK

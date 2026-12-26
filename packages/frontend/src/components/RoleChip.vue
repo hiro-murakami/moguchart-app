@@ -2,9 +2,13 @@
 withDefaults(
   defineProps<{
     role?: string
+    size?: string | number
+    variant?: 'flat' | 'text' | 'elevated' | 'tonal' | 'outlined' | 'plain'
   }>(),
   {
     role: '',
+    size: 'small',
+    variant: 'tonal',
   },
 )
 
@@ -40,7 +44,7 @@ const getRoleLabel = (role: string) => {
 </script>
 
 <template>
-  <v-chip :color="getRoleColor(role)" size="small" class="role-chip">
+  <v-chip :color="getRoleColor(role)" :size="size" :variant="variant" class="role-chip">
     {{ getRoleLabel(role) }}
   </v-chip>
 </template>
