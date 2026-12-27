@@ -1710,6 +1710,35 @@ components:
               color:
                 type: string
           description: マイルストーン一覧
+        timeRanges:
+          type: array
+          items:
+            type: object
+            required: [name, start, end, color]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              start:
+                type: string
+                description: 開始日/月/日時
+              end:
+                type: string
+                description: 終了日/月/日時（包含）
+              color:
+                type: string
+                description: ベース色（HEXカラー等）
+              borderStyle:
+                type: string
+                enum: [solid, dashed, none]
+              pattern:
+                type: string
+                enum: [none, hatched]
+              labelPosition:
+                type: string
+                enum: [header, body-top, both, none]
+          description: タイムライン期間ハイライト（Time Ranges）一覧
         newTaskTemplates:
           type: array
           items:
@@ -1790,6 +1819,9 @@ components:
         showDeadlines:
           type: boolean
           description: デッドライン（期限マーカー）を表示するかどうか
+        showTimeRanges:
+          type: boolean
+          description: タイムライン期間ハイライト（Time Ranges）を表示するかどうか
         showCriticalPath:
           type: boolean
           description: クリティカルパスを表示するかどうか
@@ -2376,6 +2408,9 @@ components:
         showDeadlines:
           type: boolean
           description: デッドライン（期限マーカー）を表示するかどうか
+        showTimeRanges:
+          type: boolean
+          description: タイムライン期間ハイライト（Time Ranges）を表示するかどうか
         showMinimap:
           type: boolean
           description: ミニマップ（全体鳥瞰）を表示するかどうか

@@ -43,6 +43,7 @@ export interface ResolvedDisplaySettings {
   showQuarters: boolean
   showSummaryTasks: boolean
   showDeadlines: boolean
+  showTimeRanges: boolean
   showCriticalPath: boolean
   showMinimap: boolean
   minimapOpacity: number
@@ -67,6 +68,7 @@ export const SYSTEM_DEFAULT_DISPLAY_SETTINGS: Readonly<ResolvedDisplaySettings> 
   showQuarters: false,
   showSummaryTasks: true,
   showDeadlines: true,
+  showTimeRanges: true,
   showCriticalPath: false,
   showMinimap: true,
   minimapOpacity: 1,
@@ -92,6 +94,7 @@ export const DISPLAY_SETTING_KEYS: readonly (keyof ProjectDefaultDisplaySettings
   'showQuarters',
   'showSummaryTasks',
   'showDeadlines',
+  'showTimeRanges',
   'showCriticalPath',
   'showMinimap',
   'minimapOpacity',
@@ -255,6 +258,7 @@ export const resolveEffectiveDisplayDefaults = (
     showQuarters: p?.showQuarters ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showQuarters,
     showSummaryTasks: p?.showSummaryTasks ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showSummaryTasks,
     showDeadlines: p?.showDeadlines ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showDeadlines,
+    showTimeRanges: p?.showTimeRanges ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showTimeRanges,
     showCriticalPath: p?.showCriticalPath ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showCriticalPath,
     showMinimap: p?.showMinimap ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showMinimap,
     minimapOpacity: isValidMinimapOpacity(p?.minimapOpacity)
@@ -366,6 +370,7 @@ export const resolveDisplaySettings = (
     showQuarters: userSettings.showQuarters ?? defaults.showQuarters,
     showSummaryTasks: userSettings.showSummaryTasks ?? defaults.showSummaryTasks,
     showDeadlines: userSettings.showDeadlines ?? defaults.showDeadlines,
+    showTimeRanges: userSettings.showTimeRanges ?? defaults.showTimeRanges,
     showCriticalPath: userSettings.showCriticalPath ?? defaults.showCriticalPath,
     showMinimap: userSettings.showMinimap ?? defaults.showMinimap,
     minimapOpacity: isValidMinimapOpacity(userSettings.minimapOpacity)
@@ -402,6 +407,7 @@ export const extractProjectDefaultDisplaySettings = (
     showCurrentTimeLine: current.showCurrentTimeLine,
     showSummaryTasks: current.showSummaryTasks,
     showDeadlines: current.showDeadlines,
+    showTimeRanges: current.showTimeRanges,
     showCriticalPath: current.showCriticalPath,
     showMinimap: current.showMinimap,
     minimapOpacity: current.minimapOpacity,
@@ -497,6 +503,7 @@ export const hasDisplaySettingsDifference = (
     current.showCurrentTimeLine !== effectiveDefaults.showCurrentTimeLine ||
     current.showSummaryTasks !== effectiveDefaults.showSummaryTasks ||
     current.showDeadlines !== effectiveDefaults.showDeadlines ||
+    current.showTimeRanges !== effectiveDefaults.showTimeRanges ||
     current.showCriticalPath !== effectiveDefaults.showCriticalPath ||
     current.showMinimap !== effectiveDefaults.showMinimap ||
     Math.abs(current.minimapOpacity - effectiveDefaults.minimapOpacity) > 0.001 ||

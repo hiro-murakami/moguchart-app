@@ -68,6 +68,7 @@ declare module 'vue' {
     TaskProgressDialog: typeof import('./src/components/TaskProgressDialog.vue')['default']
     TaskTemplateDialog: typeof import('./src/components/TaskTemplateDialog.vue')['default']
     TemplateContextMenu: typeof import('./src/components/TemplateContextMenu.vue')['default']
+    TimeRangeInput: typeof import('./src/components/common/TimeRangeInput.vue')['default']
     TooltipBtn: typeof import('./src/components/common/TooltipBtn.vue')['default']
     TutorialOverlay: typeof import('./src/components/common/TutorialOverlay.vue')['default']
     UnassignedTaskSidebar: typeof import('./src/components/UnassignedTaskSidebar.vue')['default']

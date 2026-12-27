@@ -37,6 +37,7 @@ const {
   showCriticalPath,
   showSummaryTasks,
   showDeadlines,
+  showTimeRanges,
   showMinimap,
   minimapOpacity,
   barShadowLevel,
@@ -585,6 +586,7 @@ const handleOpenSlideSchedule = async () => {
               v-model:show-critical-path="showCriticalPath"
               v-model:show-summary-tasks="showSummaryTasks"
               v-model:show-deadlines="showDeadlines"
+              v-model:show-time-ranges="showTimeRanges"
               v-model:show-minimap="showMinimap"
               v-model:minimap-opacity="minimapOpacity"
               v-model:bar-shadow-level="barShadowLevel"

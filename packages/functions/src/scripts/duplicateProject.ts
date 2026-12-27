@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import type { DuplicateProject, Milestone } from '../types/shared'
+import type { DuplicateProject, Milestone, TimeRange } from '../types/shared'
 import {
   checkProjectPermission,
   getStorageBucket,
@@ -188,6 +188,18 @@ const duplicateProject: DuplicateProject = async (
       milestones: sanitizedAttribute.milestones.map((m: Milestone) => ({
         ...m,
         datetime: m.datetime ? addMsStrKeepFormat(m.datetime, msDiff) : m.datetime,
+      })),
+    }
+  }
+
+  // タイムライン期間ハイライト（Time Ranges）の日付をスライド
+  if (msDiff !== 0 && Array.isArray(sanitizedAttribute.timeRanges)) {
+    sanitizedAttribute = {
+      ...sanitizedAttribute,
+      timeRanges: sanitizedAttribute.timeRanges.map((tr: TimeRange) => ({
+        ...tr,
+        start: tr.start ? addMsStrKeepFormat(tr.start, msDiff) : tr.start,
+        end: tr.end ? addMsStrKeepFormat(tr.end, msDiff) : tr.end,
       })),
     }
   }

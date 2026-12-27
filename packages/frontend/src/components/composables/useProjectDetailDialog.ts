@@ -1,4 +1,4 @@
-import type { AutoScheduleCalendarMode, AutoScheduleMode, ColorPalette, CustomNonWorkingDate, Label, Milestone, Project, ProjectTag, User, ProjectGranularity, QuarterStartMonth } from '@functions/types/shared'
+import type { AutoScheduleCalendarMode, AutoScheduleMode, ColorPalette, CustomNonWorkingDate, Label, Milestone, Project, ProjectTag, TimeRange, User, ProjectGranularity, QuarterStartMonth } from '@functions/types/shared'
 import { upsertUser, selectProjectUsers } from '@/modules/scripts'
 import { useUserStore } from '@/stores/useUserStore'
 import { useProjectStore } from '@/stores/useProjectStore'
@@ -41,6 +41,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
   const localColorPalettes = ref<ColorPalette[]>([])
   const localLabels = ref<Label[]>([])
   const localMilestones = ref<Milestone[]>([])
+  const localTimeRanges = ref<TimeRange[]>([])
   const localHistoryIntervalMinutes = ref<number>(0)
   const localHistoryRetentionDays = ref<number>(0)
   const localGranularity = ref<ProjectGranularity>('daily')
@@ -155,6 +156,9 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
             localMilestones.value = props.project.attribute.milestones
               ? props.project.attribute.milestones.map((m) => ({ ...m }))
               : []
+            localTimeRanges.value = props.project.attribute.timeRanges
+              ? props.project.attribute.timeRanges.map((tr) => ({ ...tr }))
+              : []
             localHistoryIntervalMinutes.value = props.project.attribute.historyIntervalMinutes || 0
             localHistoryRetentionDays.value = props.project.attribute.historyRetentionDays || 7
             localGranularity.value = props.project.attribute.granularity || 'daily'
@@ -222,6 +226,9 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
             localMilestones.value = props.project.attribute.milestones
               ? props.project.attribute.milestones.map((m) => ({ ...m }))
               : []
+            localTimeRanges.value = props.project.attribute.timeRanges
+              ? props.project.attribute.timeRanges.map((tr) => ({ ...tr }))
+              : []
             localHistoryIntervalMinutes.value = props.project.attribute.historyIntervalMinutes || 0
             localHistoryRetentionDays.value = props.project.attribute.historyRetentionDays || 7
             localGranularity.value = props.project.attribute.granularity || 'daily'
@@ -259,6 +266,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
           localColorPalettes.value = DEFAULT_COLOR_PALETTES.map((p) => ({ ...p }))
           localLabels.value = []
           localMilestones.value = []
+          localTimeRanges.value = []
           localHistoryIntervalMinutes.value = 0
           localHistoryRetentionDays.value = 7
           localGranularity.value = props.initialGranularity || 'daily'
@@ -327,7 +335,8 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
         localViewers.value.length > 0 ||
         localColorPalettes.value.length > 0 ||
         localLabels.value.length > 0 ||
-        localMilestones.value.length > 0
+        localMilestones.value.length > 0 ||
+        localTimeRanges.value.length > 0
       )
     }
     // 編集モード: 元の値と比較
@@ -335,6 +344,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
     const originalColorPalettes = props.project.attribute.colorPalettes || []
     const originalLabels = props.project.attribute.labels || []
     const originalMilestones = props.project.attribute.milestones || []
+    const originalTimeRanges = props.project.attribute.timeRanges || []
     const originalNonWorkingDays = Array.isArray(props.project.attribute.nonWorkingDays)
       ? [...props.project.attribute.nonWorkingDays].sort((a, b) => a - b)
       : DEFAULT_NON_WORKING_DAYS
@@ -352,6 +362,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
       !isEqual(localColorPalettes.value, originalColorPalettes) ||
       !isEqual(localLabels.value, originalLabels) ||
       !isEqual(localMilestones.value, originalMilestones) ||
+      !isEqual(localTimeRanges.value, originalTimeRanges) ||
       localHistoryIntervalMinutes.value !== (props.project.attribute.historyIntervalMinutes || 0) ||
       localHistoryRetentionDays.value !== (props.project.attribute.historyRetentionDays || 7) ||
       localDisableRowReorder.value !== !!props.project.attribute.disableRowReorder ||
@@ -411,6 +422,18 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
       }))
 
     const normalizedTags = normalizeProjectTags(localTags.value)
+    const normalizedTimeRanges: TimeRange[] = localTimeRanges.value
+      .filter((tr) => !!tr.start && !!tr.end)
+      .map((tr) => ({
+        ...(tr.id ? { id: tr.id } : {}),
+        name: tr.name,
+        start: tr.start,
+        end: tr.end,
+        color: tr.color || '#3B82F6',
+        ...(tr.borderStyle && tr.borderStyle !== 'dashed' ? { borderStyle: tr.borderStyle } : {}),
+        ...(tr.pattern && tr.pattern !== 'none' ? { pattern: tr.pattern } : {}),
+        ...(tr.labelPosition && tr.labelPosition !== 'header' ? { labelPosition: tr.labelPosition } : {}),
+      }))
 
     const projectData: Partial<Project> = {
       name: localName.value,
@@ -424,6 +447,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
         colorPalettes: localColorPalettes.value,
         labels: localLabels.value,
         milestones: localMilestones.value.length > 0 ? localMilestones.value : undefined,
+        timeRanges: normalizedTimeRanges.length > 0 ? normalizedTimeRanges : undefined,
         historyIntervalMinutes: localHistoryIntervalMinutes.value || undefined,
         historyRetentionDays: localHistoryRetentionDays.value || undefined,
         disableRowReorder: localDisableRowReorder.value ? true : undefined,
@@ -484,6 +508,7 @@ export function useProjectDetailDialog(props: ProjectDetailDialogProps, emit: Pr
     localLabels,
     localHistoryIntervalMinutes,
     localMilestones,
+    localTimeRanges,
     localHistoryRetentionDays,
     localGranularity,
     localSnapDurationMinutes,

@@ -41,6 +41,7 @@ import { useLoading } from '@/composables/useLoading'
 import { useSnackbar } from '@/composables/useSnackbar'
 import { useExportData } from '@/composables/useExportData'
 import { escapeHtml, toDateString, toDateTimeString, toLocalDate, getContrastColor } from '@/modules/utils'
+import { convertProjectTimeRangesToGantt, slideProjectTimeRanges } from '@/modules/timeRanges'
 import {
   barContent,
   tooltip,
@@ -357,6 +358,7 @@ export const useGanttChartView = () => {
   const showCriticalPath = ref(false)
   const showSummaryTasks = ref(true)
   const showDeadlines = ref(true)
+  const showTimeRanges = ref(true)
   const showMinimap = ref(true)
   const minimapWidth = ref(200)
   const minimapOpacity = ref(1)
@@ -755,6 +757,11 @@ export const useGanttChartView = () => {
     saveProjectSettings({ showDeadlines: newValue })
   })
 
+  // 期間ハイライト表示設定変更時に保存
+  watch(showTimeRanges, (newValue) => {
+    saveProjectSettings({ showTimeRanges: newValue })
+  })
+
   // ミニマップ表示設定変更時に保存
   watch(showMinimap, (newValue) => {
     saveProjectSettings({ showMinimap: newValue })
@@ -810,6 +817,7 @@ export const useGanttChartView = () => {
     showCriticalPath.value = resolved.showCriticalPath
     showSummaryTasks.value = resolved.showSummaryTasks
     showDeadlines.value = resolved.showDeadlines
+    showTimeRanges.value = resolved.showTimeRanges
     showMinimap.value = resolved.showMinimap
     minimapOpacity.value = resolved.minimapOpacity
 
@@ -1304,6 +1312,26 @@ export const useGanttChartView = () => {
       color: ms.color,
     }))
 
+    // プロジェクトのタイムライン期間ハイライトを GanttChartTimeRange に変換
+    const rawThemeForChart = isPublicViewMode.value
+      ? ((publicThemeOverride.value || 'system') as 'light' | 'dark' | 'system')
+      : userStore.currentTheme
+    const isDarkThemeForChart =
+      rawThemeForChart === 'dark'
+        ? true
+        : rawThemeForChart === 'light'
+          ? false
+          : typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            : false
+    const timeRanges = showTimeRanges.value
+      ? convertProjectTimeRangesToGantt(
+          currentProject.value?.attribute?.timeRanges,
+          currentProject.value?.attribute?.granularity || 'daily',
+          isDarkThemeForChart,
+        )
+      : []
+
     // 月単位表示かどうか
     const isMonthly = currentProject.value?.attribute?.granularity === 'monthly'
     // 時間単位表示かどうか
@@ -1391,6 +1419,7 @@ export const useGanttChartView = () => {
         showCurrentTime: showCurrentTimeLine.value,
         currentTimeUpdateInterval: 1000 * 60,
         milestones: milestones.length > 0 ? milestones : undefined,
+        timeRanges: timeRanges.length > 0 ? timeRanges : undefined,
       },
       rowHeader: {
         maxWidth: gridEnabled.value ? Math.max(1600, baseGridRowHeaderWidth.value) : 400,
@@ -1690,6 +1719,7 @@ export const useGanttChartView = () => {
         opacity: minimapOpacity.value,
         collapsed: minimapCollapsed.value,
         resizable: true,
+        showTimeRanges: showTimeRanges.value,
       },
       progress: {
         enabled: currentProject.value?.attribute?.enableProgress !== false,
@@ -6752,6 +6782,7 @@ export const useGanttChartView = () => {
     showQuarters: showQuarters.value,
     showSummaryTasks: showSummaryTasks.value,
     showDeadlines: showDeadlines.value,
+    showTimeRanges: showTimeRanges.value,
     showCriticalPath: showCriticalPath.value,
     showMinimap: showMinimap.value,
     minimapOpacity: minimapOpacity.value,
@@ -7019,7 +7050,7 @@ export const useGanttChartView = () => {
           ? newEnd.format('YYYY-MM-DD')
           : newEnd.format('YYYY-MM-DD')
 
-      // 3. マイルストーンをスライド
+      // 3. マイルストーンおよびタイムライン期間ハイライトをスライド
       const originalMilestones = currentProject.value.attribute?.milestones || []
       const slidMilestones = originalMilestones.map((m) => {
         const mDate = dayjs(m.datetime)
@@ -7031,6 +7062,11 @@ export const useGanttChartView = () => {
             : newMDate.format('YYYY-MM-DD'),
         }
       })
+      const slidTimeRanges = slideProjectTimeRanges(
+        currentProject.value.attribute?.timeRanges,
+        diffMs,
+        currentProject.value.attribute?.granularity || 'daily',
+      )
 
       const updatedProject = {
         ...currentProject.value,
@@ -7039,6 +7075,7 @@ export const useGanttChartView = () => {
         attribute: {
           ...currentProject.value.attribute,
           milestones: slidMilestones.length > 0 ? slidMilestones : undefined,
+          timeRanges: slidTimeRanges.length > 0 ? slidTimeRanges : undefined,
         },
       }
 
@@ -7138,6 +7175,7 @@ export const useGanttChartView = () => {
     showCriticalPath,
     showSummaryTasks,
     showDeadlines,
+    showTimeRanges,
     showMinimap,
     minimapWidth,
     minimapOpacity,

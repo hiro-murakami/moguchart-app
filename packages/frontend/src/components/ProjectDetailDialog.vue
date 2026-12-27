@@ -6,6 +6,7 @@ import type {
   CustomNonWorkingDate,
   Label,
   Milestone,
+  TimeRange,
   ProjectGranularity,
 } from '@functions/types/shared'
 import inputRules from '@/modules/inputRules'
@@ -13,6 +14,7 @@ import { granularityToInputType } from '@/modules/utils'
 import { useProjectDetailDialog } from './composables/useProjectDetailDialog'
 import ProjectMembersTable from './ProjectMembersTable.vue'
 import NonWorkingDateInput from './common/NonWorkingDateInput.vue'
+import TimeRangeInput from './common/TimeRangeInput.vue'
 import ProjectTagInput from './common/ProjectTagInput.vue'
 import dayjs from 'dayjs'
 
@@ -46,6 +48,7 @@ const {
   localColorPalettes,
   localLabels,
   localMilestones,
+  localTimeRanges,
   localHistoryIntervalMinutes,
   localHistoryRetentionDays,
   localGranularity,
@@ -141,16 +144,18 @@ const quarterStartMonthOptions = [
   { title: '12月', value: 12 },
 ]
 
-const tab = ref<'general' | 'permissions' | 'editOptions' | 'scheduling' | 'colorPalettes' | 'labels' | 'milestones'>(
-  'general',
-)
+const tab = ref<
+  'general' | 'permissions' | 'editOptions' | 'scheduling' | 'colorPalettes' | 'labels' | 'milestones' | 'timeRanges'
+>('general')
 const expandedPaletteIndex = ref<number | null>(null)
 const expandedLabelIndex = ref<number | null>(null)
 const expandedMilestoneIndex = ref<number | null>(null)
+const expandedTimeRangeIndex = ref<number | null>(null)
 const expandedNonWorkingDateIndex = ref<number | null>(null)
 const palettesContainer = ref<HTMLElement | null>(null)
 const labelsContainer = ref<HTMLElement | null>(null)
 const milestonesContainer = ref<HTMLElement | null>(null)
+const timeRangesContainer = ref<HTMLElement | null>(null)
 const nonWorkingDatesContainer = ref<HTMLElement | null>(null)
 
 const scrollToBottom = async (container: HTMLElement | null) => {
@@ -178,6 +183,21 @@ const addMilestone = () => {
   localMilestones.value.push({ name: '', datetime: '', color: '#FF0000' })
   expandedMilestoneIndex.value = localMilestones.value.length - 1
   scrollToBottom(milestonesContainer.value)
+}
+
+const addTimeRange = () => {
+  localTimeRanges.value.push({
+    id: typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `tr-${Date.now()}`,
+    name: '',
+    start: '',
+    end: '',
+    color: '#3B82F6',
+    borderStyle: 'dashed',
+    pattern: 'none',
+    labelPosition: 'header',
+  })
+  expandedTimeRangeIndex.value = localTimeRanges.value.length - 1
+  scrollToBottom(timeRangesContainer.value)
 }
 
 const addNonWorkingDate = () => {
@@ -221,6 +241,7 @@ watch(
       expandedPaletteIndex.value = null
       expandedLabelIndex.value = null
       expandedMilestoneIndex.value = null
+      expandedTimeRangeIndex.value = null
       expandedNonWorkingDateIndex.value = null
     }
   },
@@ -263,6 +284,10 @@ watch(
                 <v-tab value="milestones">
                   <v-icon start> mdi-flag </v-icon>
                   マイルストーン
+                </v-tab>
+                <v-tab value="timeRanges">
+                  <v-icon start> mdi-calendar-range </v-icon>
+                  期間ハイライト
                 </v-tab>
               </v-tabs>
             </v-col>
@@ -747,6 +772,41 @@ watch(
                             () => {
                               localMilestones.splice(i, 1)
                               if (expandedMilestoneIndex === i) expandedMilestoneIndex = null
+                            }
+                          "
+                        />
+                      </v-col>
+                    </v-row>
+                  </div>
+                </v-window-item>
+                <v-window-item value="timeRanges">
+                  <v-row density="compact">
+                    <v-col cols="12" class="d-flex align-center justify-space-between">
+                      <v-btn variant="text" prepend-icon="mdi-plus" color="primary" @click="addTimeRange">
+                        期間ハイライト追加
+                      </v-btn>
+                      <span class="text-caption text-medium-emphasis">
+                        スプリント・テスト期間・リリースフリーズ等を帯表示します
+                      </span>
+                    </v-col>
+                  </v-row>
+                  <div
+                    ref="timeRangesContainer"
+                    style="max-height: 560px; overflow-y: auto; overflow-x: hidden"
+                    class="pr-2"
+                  >
+                    <v-row density="compact">
+                      <v-col v-for="(timeRange, i) in localTimeRanges" :key="timeRange.id || i" cols="12">
+                        <TimeRangeInput
+                          :model-value="timeRange"
+                          :granularity="localGranularity"
+                          :expanded="expandedTimeRangeIndex === i"
+                          @update:expanded="(val: boolean) => (expandedTimeRangeIndex = val ? i : null)"
+                          @update:model-value="(val: TimeRange) => (localTimeRanges[i] = val)"
+                          @delete="
+                            () => {
+                              localTimeRanges.splice(i, 1)
+                              if (expandedTimeRangeIndex === i) expandedTimeRangeIndex = null
                             }
                           "
                         />

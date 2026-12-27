@@ -23,6 +23,7 @@ import type {
 import { ref, watch, computed, nextTick } from 'vue'
 import dayjs from 'dayjs'
 import { toDateTimeString } from '@/modules/utils'
+import { slideProjectTimeRanges } from '@/modules/timeRanges'
 import { UNTAGGED_VALUE } from '@/modules/constants'
 import {
   collectAvailableTags,
@@ -444,6 +445,7 @@ export const useProjectListDialog = (
           datetime: isHourly ? newMDate.format('YYYY-MM-DDTHH:mm') : newMDate.format('YYYY-MM-DD'),
         }
       })
+      const slidTimeRanges = slideProjectTimeRanges(project.attribute?.timeRanges, diffMs, granularity)
 
       const updatedProject = {
         ...project,
@@ -452,6 +454,7 @@ export const useProjectListDialog = (
         attribute: {
           ...project.attribute,
           milestones: slidMilestones.length > 0 ? slidMilestones : undefined,
+          timeRanges: slidTimeRanges.length > 0 ? slidTimeRanges : undefined,
         },
       }
 

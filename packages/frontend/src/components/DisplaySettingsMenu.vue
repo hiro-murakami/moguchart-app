@@ -15,6 +15,7 @@ const props = defineProps<{
   showCriticalPath: boolean
   showSummaryTasks: boolean
   showDeadlines?: boolean
+  showTimeRanges?: boolean
   showMinimap: boolean
   minimapOpacity?: number
   barShadowLevel: 'none' | 'small' | 'medium' | 'large'
@@ -51,6 +52,7 @@ const emit = defineEmits<{
   'update:showCriticalPath': [value: boolean]
   'update:showSummaryTasks': [value: boolean]
   'update:showDeadlines': [value: boolean]
+  'update:showTimeRanges': [value: boolean]
   'update:showMinimap': [value: boolean]
   'update:minimapOpacity': [value: number]
   'update:barShadowLevel': [value: 'none' | 'small' | 'medium' | 'large']
@@ -411,6 +413,22 @@ const currentTheme = computed({
             density="compact"
             class="setting-switch"
             @update:model-value="emit('update:showDeadlines', $event as boolean)"
+          />
+        </div>
+
+        <!-- 期間ハイライトを表示 -->
+        <div class="setting-row">
+          <div class="setting-label-group">
+            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-calendar-range</v-icon>
+            <span class="setting-title">期間ハイライトを表示</span>
+          </div>
+          <v-switch
+            :model-value="showTimeRanges ?? true"
+            color="primary"
+            hide-details
+            density="compact"
+            class="setting-switch"
+            @update:model-value="emit('update:showTimeRanges', $event as boolean)"
           />
         </div>
 

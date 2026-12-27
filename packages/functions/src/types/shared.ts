@@ -168,6 +168,8 @@ export type ProjectSettings = {
   showSummaryTasks?: boolean
   /** デッドライン（期限マーカー）を表示するかどうか */
   showDeadlines?: boolean
+  /** タイムライン期間ハイライト（Time Ranges）を表示するかどうか */
+  showTimeRanges?: boolean
   /** ミニマップ（全体鳥瞰）を表示するかどうか */
   showMinimap?: boolean
   /** ミニマップの幅 (px) */
@@ -219,6 +221,8 @@ export type ProjectDefaultDisplaySettings = {
   showSummaryTasks?: boolean
   /** デッドライン（期限マーカー）を表示するかどうか */
   showDeadlines?: boolean
+  /** タイムライン期間ハイライト（Time Ranges）を表示するかどうか */
+  showTimeRanges?: boolean
   /** クリティカルパスを表示するかどうか */
   showCriticalPath?: boolean
   /** ミニマップ（全体鳥瞰）を表示するかどうか */
@@ -295,6 +299,35 @@ export type Milestone = {
   color: string
 }
 
+/** タイムライン期間ハイライト（Time Range / スパン帯）のラベル表示位置 */
+export type TimeRangeLabelPosition = 'header' | 'body-top' | 'both' | 'none'
+
+/** タイムライン期間ハイライト（Time Range / スパン帯）の境界線スタイル */
+export type TimeRangeBorderStyle = 'solid' | 'dashed' | 'none'
+
+/** タイムライン期間ハイライト（Time Range / スパン帯）の背景パターン */
+export type TimeRangePattern = 'none' | 'hatched'
+
+/** タイムライン期間ハイライト（Time Range / スパン帯）定義 */
+export type TimeRange = {
+  /** 一意な識別子（任意） */
+  id?: string
+  /** 帯に表示する名称（例: スプリント1、リリースフリーズ） */
+  name: string
+  /** 開始日/月/日時（daily: 'YYYY-MM-DD', monthly: 'YYYY-MM', hourly: 'YYYY-MM-DDTHH:mm'） */
+  start: string
+  /** 終了日/月/日時（包含的表現） */
+  end: string
+  /** ベース色（HEXカラー等） */
+  color: string
+  /** 左右境界線のスタイル（デフォルト: 'dashed'） */
+  borderStyle?: TimeRangeBorderStyle
+  /** 背景パターン（デフォルト: 'none'） */
+  pattern?: TimeRangePattern
+  /** ラベル表示位置（デフォルト: 'header'） */
+  labelPosition?: TimeRangeLabelPosition
+}
+
 /** カスタム定休日・休日定義 */
 export type CustomNonWorkingDate = {
   /** 開始日 ('YYYY-MM-DD') */
@@ -365,6 +398,8 @@ export type ProjectAttribute = {
   historyRetentionDays?: number
   /** マイルストーン一覧 */
   milestones?: Milestone[]
+  /** タイムライン期間ハイライト（Time Ranges / スパン帯）一覧 */
+  timeRanges?: TimeRange[]
   /** アーカイブ済みフラグ */
   archived?: boolean
   /** アーカイブ日時（ISO 8601形式） */
