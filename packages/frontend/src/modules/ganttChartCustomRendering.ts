@@ -5,6 +5,10 @@ import { selectComments } from '@/modules/scripts'
 import type { Comment, User } from '@functions/types/shared'
 import { UNLABELED_VALUE } from '@/modules/constants'
 import { getCachedImageUrl, setImageSrc } from '@/modules/imageCache'
+import {
+  INTERACTIVE_TOOLTIP_ATTR,
+  forceCloseGanttChartTooltips,
+} from '@/modules/taskTooltipPositioning'
 
 const commentsCache = new Map<number, { data: Comment[]; fetchedAt: number }>()
 const rowCommentsCache = new Map<number, { data: Comment[]; fetchedAt: number }>()
@@ -661,6 +665,7 @@ export interface BarContentOptions {
   fontScale?: number
   barHeightPx?: number
   isDark?: boolean
+  isExporting?: boolean
 }
 
 const resolveIsDarkTheme = (explicitIsDark?: boolean): boolean => {
@@ -670,6 +675,69 @@ const resolveIsDarkTheme = (explicitIsDark?: boolean): boolean => {
   if (chartTheme === 'dark') return true
   if (chartTheme === 'light') return false
   return !!document.querySelector('.v-theme--dark')
+}
+
+const resolveIsExporting = (explicitIsExporting?: boolean): boolean => {
+  if (explicitIsExporting === true) return true
+  const chartEl = document.querySelector('gantt-chart') as { isExporting?: boolean } | null
+  return chartEl?.isExporting === true
+}
+
+/**
+ * 通常タスクバー内の右端に配置し、横スクロールでバー右端が画面外に見切れた際も
+ * 可視範囲の右端に追従（position: sticky）する画像サムネイル要素を生成する。
+ * エクスポート時（isExporting）は position: relative に切り替え、バー本来の右端位置に固定する。
+ */
+const createStickyBarThumbnail = (
+  taskId: string,
+  imageUrls: string[],
+  isDark: boolean,
+  isExporting: boolean,
+): HTMLElement => {
+  const thumbTrack = document.createElement('div')
+  thumbTrack.setAttribute('data-task-thumb-track', taskId)
+  thumbTrack.style.cssText =
+    'position: absolute; inset: 0; padding: 0 4px; box-sizing: border-box; display: flex; justify-content: flex-end; align-items: stretch; pointer-events: none; overflow: clip; z-index: 3;'
+
+  const thumbBg = isDark ? '#1e293b' : '#ffffff'
+  const thumbBorder = isDark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(15, 23, 42, 0.25)'
+  const positionCss = isExporting ? 'position: relative;' : 'position: sticky; right: 4px;'
+  const shadowCss = isExporting ? '' : ' box-shadow: -2px 0 6px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.28);'
+
+  const thumbWrapper = document.createElement('span')
+  thumbWrapper.style.cssText = `${positionCss} height: 100%; flex: 0 0 auto; box-sizing: border-box; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 3px; overflow: hidden; background-color: ${thumbBg}; pointer-events: auto; cursor: zoom-in; border: 1px solid ${thumbBorder};${shadowCss}`
+
+  const thumbImg = document.createElement('img')
+  setImageSrc(thumbImg, imageUrls[0]!)
+  thumbImg.style.cssText = 'width: 100%; height: 100%; object-fit: cover; display: block;'
+  thumbImg.draggable = false
+  thumbWrapper.appendChild(thumbImg)
+
+  if (imageUrls.length > 1) {
+    const countBadge = document.createElement('span')
+    countBadge.style.cssText =
+      'position: absolute; bottom: -1px; right: -1px; background: rgba(0,0,0,0.75); color: white; font-size: 8px; font-weight: bold; padding: 0 3px; border-radius: 3px 0 3px 0; line-height: 14px;'
+    countBadge.textContent = `${imageUrls.length}`
+    thumbWrapper.appendChild(countBadge)
+  }
+
+  bindImageThumbnailInteractions(thumbWrapper, imageUrls, {
+    popupAttr: 'data-moguchart-image-popup',
+    anchorAttr: 'data-task-thumb',
+    anchorId: taskId,
+    onBeforeSchedule: () => {
+      hideGanttChartTooltips()
+      forceCloseGanttChartTooltips()
+      thumbWrapper.dispatchEvent(new CustomEvent('bar-mouseleave', { bubbles: true, composed: true }))
+    },
+    onCleanup: () => {
+      restoreGanttChartTooltips()
+    },
+    preventNativeDrag: true,
+  })
+
+  thumbTrack.appendChild(thumbWrapper)
+  return thumbTrack
 }
 
 export const barContent = (task: moguchart.GanttTask, options?: BarContentOptions) => {
@@ -859,6 +927,7 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
   const barHeightPx = options?.barHeightPx ?? 32
   const barWidthPx = options?.barWidthPx
   const labelPosMode = options?.labelPosition ?? 'inside'
+  const isExporting = resolveIsExporting(options?.isExporting)
 
   const placeOutsideRight = (() => {
     if (labelPosMode === 'right') return true
@@ -887,37 +956,7 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
     const canFitThumbInside = hasImages && (barWidthPx === undefined || barWidthPx >= Math.ceil(barHeightPx * 0.85))
 
     if (hasImages && canFitThumbInside) {
-      const thumbWrapper = document.createElement('span')
-      thumbWrapper.style.cssText =
-        'position: absolute; right: 4px; top: 0; height: 100%; box-sizing: border-box; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 3px; overflow: hidden; background-color: rgba(255, 255, 255, 0.2); pointer-events: auto; cursor: zoom-in; border: 1px solid rgba(255, 255, 255, 0.3);'
-      const thumbImg = document.createElement('img')
-      setImageSrc(thumbImg, imageUrls![0]!)
-      thumbImg.style.cssText = 'width: 100%; height: 100%; object-fit: cover; display: block;'
-      thumbImg.draggable = false
-      thumbWrapper.appendChild(thumbImg)
-
-      if (imageUrls!.length > 1) {
-        const countBadge = document.createElement('span')
-        countBadge.style.cssText =
-          'position: absolute; bottom: -1px; right: -1px; background: rgba(0,0,0,0.7); color: white; font-size: 8px; font-weight: bold; padding: 0 3px; border-radius: 3px 0 3px 0; line-height: 14px;'
-        countBadge.textContent = `${imageUrls!.length}`
-        thumbWrapper.appendChild(countBadge)
-      }
-
-      bindImageThumbnailInteractions(thumbWrapper, imageUrls!, {
-        popupAttr: 'data-moguchart-image-popup',
-        anchorAttr: 'data-task-thumb',
-        anchorId: String(task.id),
-        onBeforeSchedule: () => {
-          hideGanttChartTooltips()
-          thumbWrapper.dispatchEvent(new CustomEvent('bar-mouseleave', { bubbles: true, composed: true }))
-        },
-        onCleanup: () => {
-          restoreGanttChartTooltips()
-        },
-        preventNativeDrag: true,
-      })
-      root.appendChild(thumbWrapper)
+      root.appendChild(createStickyBarThumbnail(String(task.id), imageUrls!, isDark, isExporting))
     }
 
     const outsideRow = document.createElement('div')
@@ -1009,6 +1048,7 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
         anchorId: String(task.id),
         onBeforeSchedule: () => {
           hideGanttChartTooltips()
+          forceCloseGanttChartTooltips()
           thumbWrapper.dispatchEvent(new CustomEvent('bar-mouseleave', { bubbles: true, composed: true }))
         },
         onCleanup: () => {
@@ -1023,6 +1063,7 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
     return root
   }
 
+  const isDark = resolveIsDarkTheme(options?.isDark)
   const container = document.createElement('div')
   container.style.display = 'flex'
   container.style.flexDirection = 'column'
@@ -1031,7 +1072,8 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
   container.style.height = '100%'
   container.style.boxSizing = 'border-box'
   container.style.whiteSpace = 'nowrap'
-  container.style.overflow = 'hidden'
+  // position: sticky を親の .scroll-container に対して機能させるため overflow: clip を使用する
+  container.style.overflow = 'clip'
   container.style.padding = '2px 8px'
   container.style.gap = '1px'
   container.style.pointerEvents = 'none'
@@ -1111,58 +1153,9 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
     headerContainer.appendChild(badge)
   }
 
-  // 画像サムネイル
+  // 画像サムネイル（バー右端に見切れ追従する Sticky レイアウト）
   if (imageUrls && imageUrls.length > 0) {
-    const thumbWrapper = document.createElement('span')
-    thumbWrapper.style.position = 'absolute'
-    thumbWrapper.style.right = '4px'
-    thumbWrapper.style.top = '0'
-    thumbWrapper.style.height = '100%'
-    thumbWrapper.style.boxSizing = 'border-box'
-    thumbWrapper.style.aspectRatio = '1'
-    thumbWrapper.style.display = 'flex'
-    thumbWrapper.style.alignItems = 'center'
-    thumbWrapper.style.justifyContent = 'center'
-    thumbWrapper.style.borderRadius = '3px'
-    thumbWrapper.style.overflow = 'hidden'
-    thumbWrapper.style.backgroundColor = 'rgba(255, 255, 255, 0.2)'
-    thumbWrapper.style.pointerEvents = 'auto'
-    thumbWrapper.style.cursor = 'zoom-in'
-    thumbWrapper.style.border = '1px solid rgba(255, 255, 255, 0.3)'
-
-    const thumbImg = document.createElement('img')
-    setImageSrc(thumbImg, imageUrls[0]!)
-    thumbImg.style.width = '100%'
-    thumbImg.style.height = '100%'
-    thumbImg.style.objectFit = 'cover'
-    thumbImg.style.display = 'block'
-    thumbImg.draggable = false
-    thumbWrapper.appendChild(thumbImg)
-
-    // 複数画像の場合、枚数バッジを表示
-    if (imageUrls.length > 1) {
-      const countBadge = document.createElement('span')
-      countBadge.style.cssText =
-        'position: absolute; bottom: -1px; right: -1px; background: rgba(0,0,0,0.7); color: white; font-size: 8px; font-weight: bold; padding: 0 3px; border-radius: 3px 0 3px 0; line-height: 14px;'
-      countBadge.textContent = `${imageUrls.length}`
-      thumbWrapper.appendChild(countBadge)
-    }
-
-    bindImageThumbnailInteractions(thumbWrapper, imageUrls, {
-      popupAttr: 'data-moguchart-image-popup',
-      anchorAttr: 'data-task-thumb',
-      anchorId: String(task.id),
-      onBeforeSchedule: () => {
-        hideGanttChartTooltips()
-        thumbWrapper.dispatchEvent(new CustomEvent('bar-mouseleave', { bubbles: true, composed: true }))
-      },
-      onCleanup: () => {
-        restoreGanttChartTooltips()
-      },
-      preventNativeDrag: true,
-    })
-
-    container.appendChild(thumbWrapper)
+    container.appendChild(createStickyBarThumbnail(String(task.id), imageUrls, isDark, isExporting))
   }
 
   container.appendChild(headerContainer)
@@ -1538,9 +1531,15 @@ export const tooltip = (task: moguchart.GanttTask, isHourly?: boolean, options?:
     container.appendChild(progressDiv)
   }
 
-  // 画像プレビュー
+  // 画像プレビュー（クリックでライトボックス拡大表示に対応）
   const tooltipImageUrls = ((task as any).attribute?.imageUrls as string[] | undefined)?.filter(Boolean)
   if (tooltipImageUrls && tooltipImageUrls.length > 0) {
+    container.setAttribute(INTERACTIVE_TOOLTIP_ATTR, 'true')
+
+    const isDark = resolveIsDarkTheme()
+    const accentColor = isDark ? '#2563eb' : '#60a5fa'
+    const moreHoverBg = isDark ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.15)'
+
     const imgDiv = document.createElement('div')
     imgDiv.style.marginTop = '4px'
     imgDiv.style.paddingTop = '4px'
@@ -1549,7 +1548,14 @@ export const tooltip = (task: moguchart.GanttTask, isHourly?: boolean, options?:
     imgDiv.style.flexDirection = 'column'
     imgDiv.style.gap = '4px'
 
-    // 最初の1枚だけプレビュー表示
+    // 最初の1枚だけプレビュー表示（クリックで1枚目からライトボックスを開く）
+    const imgWrapper = document.createElement('div')
+    imgWrapper.setAttribute('data-moguchart-tooltip-image', '0')
+    imgWrapper.setAttribute('role', 'button')
+    imgWrapper.setAttribute('aria-label', '画像を拡大表示')
+    imgWrapper.style.cssText =
+      'position: relative; display: inline-flex; align-items: center; justify-content: center; align-self: center; border-radius: 6px; overflow: hidden; cursor: zoom-in; border: 1.5px solid transparent; transition: border-color 0.15s ease, box-shadow 0.15s ease;'
+
     const imgEl = document.createElement('img')
     setImageSrc(imgEl, tooltipImageUrls[0]!)
     imgEl.style.maxWidth = '280px'
@@ -1557,15 +1563,102 @@ export const tooltip = (task: moguchart.GanttTask, isHourly?: boolean, options?:
     imgEl.style.objectFit = 'contain'
     imgEl.style.borderRadius = '4px'
     imgEl.style.display = 'block'
+    imgEl.style.transition = 'transform 0.15s ease'
     imgEl.draggable = false
-    imgDiv.appendChild(imgEl)
+    imgWrapper.appendChild(imgEl)
+
+    // クリック拡大可能であることを示す虫眼鏡バッジ
+    const zoomBadge = document.createElement('span')
+    zoomBadge.style.cssText =
+      'position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; border-radius: 50%; background: rgba(15, 23, 42, 0.65); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; pointer-events: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: background-color 0.15s ease, transform 0.15s ease;'
+    const zoomSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    zoomSvg.setAttribute('width', '13')
+    zoomSvg.setAttribute('height', '13')
+    zoomSvg.setAttribute('viewBox', '0 0 24 24')
+    zoomSvg.setAttribute('fill', 'none')
+    zoomSvg.setAttribute('stroke', 'currentColor')
+    zoomSvg.setAttribute('stroke-width', '2.4')
+    zoomSvg.setAttribute('stroke-linecap', 'round')
+    zoomSvg.setAttribute('stroke-linejoin', 'round')
+    const zoomCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+    zoomCircle.setAttribute('cx', '11')
+    zoomCircle.setAttribute('cy', '11')
+    zoomCircle.setAttribute('r', '7')
+    const zoomLine = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    zoomLine.setAttribute('x1', '20')
+    zoomLine.setAttribute('y1', '20')
+    zoomLine.setAttribute('x2', '16.2')
+    zoomLine.setAttribute('y2', '16.2')
+    const zoomPlusV = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    zoomPlusV.setAttribute('x1', '11')
+    zoomPlusV.setAttribute('y1', '8')
+    zoomPlusV.setAttribute('x2', '11')
+    zoomPlusV.setAttribute('y2', '14')
+    const zoomPlusH = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    zoomPlusH.setAttribute('x1', '8')
+    zoomPlusH.setAttribute('y1', '11')
+    zoomPlusH.setAttribute('x2', '14')
+    zoomPlusH.setAttribute('y2', '11')
+    zoomSvg.append(zoomCircle, zoomLine, zoomPlusV, zoomPlusH)
+    zoomBadge.appendChild(zoomSvg)
+    imgWrapper.appendChild(zoomBadge)
+
+    imgWrapper.addEventListener('mouseenter', () => {
+      imgWrapper.style.borderColor = accentColor
+      imgWrapper.style.boxShadow = `0 0 0 2px ${isDark ? 'rgba(37, 99, 235, 0.25)' : 'rgba(96, 165, 250, 0.3)'}`
+      zoomBadge.style.background = 'rgba(15, 23, 42, 0.92)'
+      zoomBadge.style.transform = 'scale(1.08)'
+      imgEl.style.transform = 'scale(1.02)'
+    })
+    imgWrapper.addEventListener('mouseleave', () => {
+      imgWrapper.style.borderColor = 'transparent'
+      imgWrapper.style.boxShadow = 'none'
+      zoomBadge.style.background = 'rgba(15, 23, 42, 0.65)'
+      zoomBadge.style.transform = 'scale(1)'
+      imgEl.style.transform = 'scale(1)'
+    })
+    imgWrapper.addEventListener('pointerdown', (e) => {
+      e.stopPropagation()
+    })
+    imgWrapper.addEventListener('mousedown', (e) => {
+      e.stopPropagation()
+    })
+    imgWrapper.addEventListener('click', (e) => {
+      e.stopPropagation()
+      forceCloseGanttChartTooltips()
+      openImageLightbox(tooltipImageUrls, 0)
+    })
+    imgDiv.appendChild(imgWrapper)
 
     if (tooltipImageUrls.length > 1) {
       const moreDiv = document.createElement('div')
-      moreDiv.style.fontSize = '10px'
-      moreDiv.style.opacity = '0.6'
-      moreDiv.style.textAlign = 'center'
+      moreDiv.setAttribute('data-moguchart-tooltip-image', '1')
+      moreDiv.setAttribute('role', 'button')
+      moreDiv.setAttribute('aria-label', `他 ${tooltipImageUrls.length - 1} 枚の画像を拡大表示`)
+      moreDiv.style.cssText =
+        'font-size: 11px; opacity: 0.8; text-align: center; cursor: zoom-in; padding: 3px 8px; border-radius: 4px; transition: background-color 0.15s ease, opacity 0.15s ease;'
       moreDiv.textContent = `🖼️ 他 ${tooltipImageUrls.length - 1} 枚の画像`
+      moreDiv.addEventListener('mouseenter', () => {
+        moreDiv.style.backgroundColor = moreHoverBg
+        moreDiv.style.opacity = '1'
+        moreDiv.style.textDecoration = 'underline'
+      })
+      moreDiv.addEventListener('mouseleave', () => {
+        moreDiv.style.backgroundColor = 'transparent'
+        moreDiv.style.opacity = '0.8'
+        moreDiv.style.textDecoration = 'none'
+      })
+      moreDiv.addEventListener('pointerdown', (e) => {
+        e.stopPropagation()
+      })
+      moreDiv.addEventListener('mousedown', (e) => {
+        e.stopPropagation()
+      })
+      moreDiv.addEventListener('click', (e) => {
+        e.stopPropagation()
+        forceCloseGanttChartTooltips()
+        openImageLightbox(tooltipImageUrls, 1)
+      })
       imgDiv.appendChild(moreDiv)
     }
     container.appendChild(imgDiv)

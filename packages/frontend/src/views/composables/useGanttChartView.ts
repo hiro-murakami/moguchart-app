@@ -1632,6 +1632,7 @@ export const useGanttChartView = () => {
             fontScale: fontScale.value,
             barHeightPx: barHeight.value,
             isDark,
+            isExporting: isExporting.value,
           })
         },
         tooltip: (task: moguchart.GanttTask) => {
