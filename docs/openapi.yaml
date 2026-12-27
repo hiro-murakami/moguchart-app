@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Moguchart REST API
-  version: 1.10.4
+  version: 1.10.5
   description: |
     Moguchartの外部アプリ向けREST API。
     ガントチャートプロジェクトの管理（プロジェクト・行・タスク・コメント・スナップショット）を提供します。
@@ -1614,6 +1614,19 @@ components:
           description: カラーコード
           example: '#ef5350'
 
+    ProjectTag:
+      type: object
+      required: [name, color]
+      description: プロジェクトに付与する共有タグ
+      properties:
+        name:
+          type: string
+          description: タグ名
+        color:
+          type: string
+          description: カラーコード（HEX）
+          example: '#5c6bc0'
+
     Authority:
       type: object
       description: プロジェクトのアクセス権限
@@ -1641,6 +1654,11 @@ components:
         description:
           type: string
           description: プロジェクトの説明
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectTag'
+          description: プロジェクトに付与された共有タグ一覧
         colorPalettes:
           type: array
           items:
