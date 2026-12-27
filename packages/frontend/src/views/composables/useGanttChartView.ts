@@ -359,6 +359,11 @@ export const useGanttChartView = () => {
   const showSummaryTasks = ref(true)
   const showDeadlines = ref(true)
   const showTimeRanges = ref(true)
+  const showProgressLine = ref(false)
+  const progressLineBaseDate = ref('')
+  const showFloat = ref(false)
+  const floatMode = ref<'total' | 'free' | 'both'>('both')
+  const showFloatLabel = ref(true)
   const showMinimap = ref(true)
   const minimapWidth = ref(200)
   const minimapOpacity = ref(1)
@@ -762,6 +767,31 @@ export const useGanttChartView = () => {
     saveProjectSettings({ showTimeRanges: newValue })
   })
 
+  // イナズマ線表示設定変更時に保存
+  watch(showProgressLine, (newValue) => {
+    saveProjectSettings({ showProgressLine: newValue })
+  })
+
+  // イナズマ線基準日変更時に保存
+  watch(progressLineBaseDate, (newValue) => {
+    saveProjectSettings({ progressLineBaseDate: newValue || undefined })
+  })
+
+  // フロート表示設定変更時に保存
+  watch(showFloat, (newValue) => {
+    saveProjectSettings({ showFloat: newValue })
+  })
+
+  // フロート表示種別変更時に保存
+  watch(floatMode, (newValue) => {
+    saveProjectSettings({ floatMode: newValue })
+  })
+
+  // フロートラベル表示設定変更時に保存
+  watch(showFloatLabel, (newValue) => {
+    saveProjectSettings({ showFloatLabel: newValue })
+  })
+
   // ミニマップ表示設定変更時に保存
   watch(showMinimap, (newValue) => {
     saveProjectSettings({ showMinimap: newValue })
@@ -818,6 +848,11 @@ export const useGanttChartView = () => {
     showSummaryTasks.value = resolved.showSummaryTasks
     showDeadlines.value = resolved.showDeadlines
     showTimeRanges.value = resolved.showTimeRanges
+    showProgressLine.value = resolved.showProgressLine
+    progressLineBaseDate.value = resolved.progressLineBaseDate
+    showFloat.value = resolved.showFloat
+    floatMode.value = resolved.floatMode
+    showFloatLabel.value = resolved.showFloatLabel
     showMinimap.value = resolved.showMinimap
     minimapOpacity.value = resolved.minimapOpacity
 
@@ -1669,10 +1704,14 @@ export const useGanttChartView = () => {
             displayRows.value.flatMap((r) => r.tasks).find((t) => String(t.id) === String(task.id)) ??
             rows.value.flatMap((r) => r.tasks).find((t) => String(t.id) === String(task.id)) ??
             task
+          const floatInfo = showFloat.value
+            ? (ganttChartRef.value?.getTaskFloat?.(String(latestTask.id)) ?? null)
+            : null
           return tooltip(latestTask as moguchart.GanttTask, isHourly, {
             calendarMode,
             isHoliday,
             nonWorkingDays,
+            floatInfo,
           })
         },
         rowHeaderContent: (row: moguchart.GanttRow) => rowHeaderContent(row, barHeight.value),
@@ -1720,6 +1759,8 @@ export const useGanttChartView = () => {
         collapsed: minimapCollapsed.value,
         resizable: true,
         showTimeRanges: showTimeRanges.value,
+        showProgressLine:
+          showProgressLine.value && currentProject.value?.attribute?.enableProgress !== false,
       },
       progress: {
         enabled: currentProject.value?.attribute?.enableProgress !== false,
@@ -1755,8 +1796,40 @@ export const useGanttChartView = () => {
         clampOnDrop: true,
         showTooltip: true,
       },
+      progressLine: {
+        enabled:
+          showProgressLine.value && currentProject.value?.attribute?.enableProgress !== false,
+        baseDate: progressLineBaseDate.value ? toLocalDate(progressLineBaseDate.value) : undefined,
+        alignToDayStart: !isHourly,
+        showBaseLine: true,
+        colorByStatus: true,
+        useWorkingDays: !isMonthly && !isHourly && calendarMode !== 'calendar',
+        bendFutureCompleted: true,
+        aggregateCollapsedParents: true,
+        skipFilteredOut: true,
+        showTooltip: true,
+      },
+      float: {
+        enabled: showFloat.value,
+        mode: floatMode.value,
+        showLabel: showFloatLabel.value,
+        showTooltip: true,
+        respectConstraints: true,
+        respectDeadlines: false,
+      },
     }
   })
+
+  /**
+   * イナズマ線の屈曲頂点クリック時に対象タスクを選択＆スクロール表示する
+   */
+  const handleProgressLinePointClick = (e: any) => {
+    const detail = getDetail(e) as moguchart.ProgressLinePointClickEventDetail | undefined
+    const taskId = detail?.point?.taskId
+    if (taskId) {
+      ganttChartRef.value?.selectTask?.(taskId)
+    }
+  }
 
   /**
    * zoom-change イベントハンドラ
@@ -6783,6 +6856,11 @@ export const useGanttChartView = () => {
     showSummaryTasks: showSummaryTasks.value,
     showDeadlines: showDeadlines.value,
     showTimeRanges: showTimeRanges.value,
+    showProgressLine: showProgressLine.value,
+    progressLineBaseDate: progressLineBaseDate.value,
+    showFloat: showFloat.value,
+    floatMode: floatMode.value,
+    showFloatLabel: showFloatLabel.value,
     showCriticalPath: showCriticalPath.value,
     showMinimap: showMinimap.value,
     minimapOpacity: minimapOpacity.value,
@@ -7176,6 +7254,11 @@ export const useGanttChartView = () => {
     showSummaryTasks,
     showDeadlines,
     showTimeRanges,
+    showProgressLine,
+    progressLineBaseDate,
+    showFloat,
+    floatMode,
+    showFloatLabel,
     showMinimap,
     minimapWidth,
     minimapOpacity,
@@ -7383,5 +7466,6 @@ export const useGanttChartView = () => {
     clearHistory,
     handleCommand,
     handleHistoryChange,
+    handleProgressLinePointClick,
   }
 }

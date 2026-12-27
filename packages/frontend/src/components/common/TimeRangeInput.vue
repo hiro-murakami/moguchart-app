@@ -89,7 +89,7 @@ const borderStyleOptions: Array<{ title: string; value: TimeRangeBorderStyle }> 
 ]
 
 const patternOptions: Array<{ title: string; value: TimeRangePattern }> = [
-  { title: 'なし（塗りつぶし）', value: 'none' },
+  { title: '塗りつぶし', value: 'none' },
   { title: '斜線ハッチング', value: 'hatched' },
 ]
 
@@ -156,7 +156,14 @@ const previewStyle = computed(() => {
       />
 
       <div class="flex-grow-1 mx-2" :style="previewStyle">
-        <span class="text-truncate px-2">
+        <span
+          class="text-truncate px-2"
+          :style="
+            pattern === 'hatched'
+              ? 'background-color: rgba(var(--v-theme-surface), 0.85); border-radius: 3px; line-height: 1.4;'
+              : ''
+          "
+        >
           {{ name || '期間ハイライト名' }}
           <template v-if="formattedPeriod"> ({{ formattedPeriod }})</template>
         </span>

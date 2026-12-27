@@ -8,6 +8,7 @@ import {
 } from '@/modules/constants'
 import type {
   BarLabelPosition,
+  FloatDisplayMode,
   ProjectDefaultDisplaySettings,
   ProjectGranularity,
   ProjectSettings,
@@ -25,6 +26,8 @@ export const ALL_GRID_COLUMN_IDS = [
   'duration',
   'workingDays',
   'progress',
+  'totalFloat',
+  'freeFloat',
 ] as const
 
 export const DEFAULT_GRID_COLUMNS: readonly string[] = [
@@ -44,6 +47,11 @@ export interface ResolvedDisplaySettings {
   showSummaryTasks: boolean
   showDeadlines: boolean
   showTimeRanges: boolean
+  showProgressLine: boolean
+  progressLineBaseDate: string
+  showFloat: boolean
+  floatMode: FloatDisplayMode
+  showFloatLabel: boolean
   showCriticalPath: boolean
   showMinimap: boolean
   minimapOpacity: number
@@ -69,6 +77,11 @@ export const SYSTEM_DEFAULT_DISPLAY_SETTINGS: Readonly<ResolvedDisplaySettings> 
   showSummaryTasks: true,
   showDeadlines: true,
   showTimeRanges: true,
+  showProgressLine: false,
+  progressLineBaseDate: '',
+  showFloat: false,
+  floatMode: 'both',
+  showFloatLabel: true,
   showCriticalPath: false,
   showMinimap: true,
   minimapOpacity: 1,
@@ -95,6 +108,11 @@ export const DISPLAY_SETTING_KEYS: readonly (keyof ProjectDefaultDisplaySettings
   'showSummaryTasks',
   'showDeadlines',
   'showTimeRanges',
+  'showProgressLine',
+  'progressLineBaseDate',
+  'showFloat',
+  'floatMode',
+  'showFloatLabel',
   'showCriticalPath',
   'showMinimap',
   'minimapOpacity',
@@ -158,6 +176,9 @@ const isValidBarShadowLevel = (val: unknown): val is BarShadowLevel =>
 
 const isValidBarLabelPosition = (val: unknown): val is BarLabelPosition =>
   val === 'inside' || val === 'auto' || val === 'right'
+
+const isValidFloatDisplayMode = (val: unknown): val is FloatDisplayMode =>
+  val === 'total' || val === 'free' || val === 'both'
 
 /**
  * マルチカラムグリッドのカラム並び順を正規化する
@@ -259,6 +280,16 @@ export const resolveEffectiveDisplayDefaults = (
     showSummaryTasks: p?.showSummaryTasks ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showSummaryTasks,
     showDeadlines: p?.showDeadlines ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showDeadlines,
     showTimeRanges: p?.showTimeRanges ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showTimeRanges,
+    showProgressLine: p?.showProgressLine ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showProgressLine,
+    progressLineBaseDate:
+      typeof p?.progressLineBaseDate === 'string'
+        ? p.progressLineBaseDate
+        : SYSTEM_DEFAULT_DISPLAY_SETTINGS.progressLineBaseDate,
+    showFloat: p?.showFloat ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showFloat,
+    floatMode: isValidFloatDisplayMode(p?.floatMode)
+      ? p.floatMode
+      : SYSTEM_DEFAULT_DISPLAY_SETTINGS.floatMode,
+    showFloatLabel: p?.showFloatLabel ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showFloatLabel,
     showCriticalPath: p?.showCriticalPath ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showCriticalPath,
     showMinimap: p?.showMinimap ?? SYSTEM_DEFAULT_DISPLAY_SETTINGS.showMinimap,
     minimapOpacity: isValidMinimapOpacity(p?.minimapOpacity)
@@ -371,6 +402,14 @@ export const resolveDisplaySettings = (
     showSummaryTasks: userSettings.showSummaryTasks ?? defaults.showSummaryTasks,
     showDeadlines: userSettings.showDeadlines ?? defaults.showDeadlines,
     showTimeRanges: userSettings.showTimeRanges ?? defaults.showTimeRanges,
+    showProgressLine: userSettings.showProgressLine ?? defaults.showProgressLine,
+    progressLineBaseDate:
+      typeof userSettings.progressLineBaseDate === 'string'
+        ? userSettings.progressLineBaseDate
+        : defaults.progressLineBaseDate,
+    showFloat: userSettings.showFloat ?? defaults.showFloat,
+    floatMode: isValidFloatDisplayMode(userSettings.floatMode) ? userSettings.floatMode : defaults.floatMode,
+    showFloatLabel: userSettings.showFloatLabel ?? defaults.showFloatLabel,
     showCriticalPath: userSettings.showCriticalPath ?? defaults.showCriticalPath,
     showMinimap: userSettings.showMinimap ?? defaults.showMinimap,
     minimapOpacity: isValidMinimapOpacity(userSettings.minimapOpacity)
@@ -408,6 +447,11 @@ export const extractProjectDefaultDisplaySettings = (
     showSummaryTasks: current.showSummaryTasks,
     showDeadlines: current.showDeadlines,
     showTimeRanges: current.showTimeRanges,
+    showProgressLine: current.showProgressLine,
+    ...(current.progressLineBaseDate ? { progressLineBaseDate: current.progressLineBaseDate } : {}),
+    showFloat: current.showFloat,
+    floatMode: current.floatMode,
+    showFloatLabel: current.showFloatLabel,
     showCriticalPath: current.showCriticalPath,
     showMinimap: current.showMinimap,
     minimapOpacity: current.minimapOpacity,
@@ -504,6 +548,11 @@ export const hasDisplaySettingsDifference = (
     current.showSummaryTasks !== effectiveDefaults.showSummaryTasks ||
     current.showDeadlines !== effectiveDefaults.showDeadlines ||
     current.showTimeRanges !== effectiveDefaults.showTimeRanges ||
+    current.showProgressLine !== effectiveDefaults.showProgressLine ||
+    (current.progressLineBaseDate || '') !== (effectiveDefaults.progressLineBaseDate || '') ||
+    current.showFloat !== effectiveDefaults.showFloat ||
+    current.floatMode !== effectiveDefaults.floatMode ||
+    current.showFloatLabel !== effectiveDefaults.showFloatLabel ||
     current.showCriticalPath !== effectiveDefaults.showCriticalPath ||
     current.showMinimap !== effectiveDefaults.showMinimap ||
     Math.abs(current.minimapOpacity - effectiveDefaults.minimapOpacity) > 0.001 ||

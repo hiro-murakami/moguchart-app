@@ -170,6 +170,16 @@ export type ProjectSettings = {
   showDeadlines?: boolean
   /** タイムライン期間ハイライト（Time Ranges）を表示するかどうか */
   showTimeRanges?: boolean
+  /** イナズマ線（進捗線 / Progress Line）を表示するかどうか */
+  showProgressLine?: boolean
+  /** イナズマ線の基準日（'YYYY-MM-DD'。空または未指定時は当日） */
+  progressLineBaseDate?: string
+  /** フロート／スラック（余裕日数バー）を表示するかどうか */
+  showFloat?: boolean
+  /** フロート表示モード（'total' | 'free' | 'both'） */
+  floatMode?: FloatDisplayMode
+  /** フロートバー終端の余裕日数ラベルを表示するかどうか */
+  showFloatLabel?: boolean
   /** ミニマップ（全体鳥瞰）を表示するかどうか */
   showMinimap?: boolean
   /** ミニマップの幅 (px) */
@@ -209,6 +219,9 @@ export type ProjectSettings = {
 /** タスクバーのタスク名ラベル表示位置 */
 export type BarLabelPosition = 'inside' | 'auto' | 'right'
 
+/** フロート／スラックの表示モード */
+export type FloatDisplayMode = 'total' | 'free' | 'both'
+
 /** プロジェクトごとのデフォルト表示設定 */
 export type ProjectDefaultDisplaySettings = {
   /** 非表示行を表示するかどうか */
@@ -223,6 +236,16 @@ export type ProjectDefaultDisplaySettings = {
   showDeadlines?: boolean
   /** タイムライン期間ハイライト（Time Ranges）を表示するかどうか */
   showTimeRanges?: boolean
+  /** イナズマ線（進捗線 / Progress Line）を表示するかどうか */
+  showProgressLine?: boolean
+  /** イナズマ線の基準日（'YYYY-MM-DD'。空または未指定時は当日） */
+  progressLineBaseDate?: string
+  /** フロート／スラック（余裕日数バー）を表示するかどうか */
+  showFloat?: boolean
+  /** フロート表示モード（'total' | 'free' | 'both'） */
+  floatMode?: FloatDisplayMode
+  /** フロートバー終端の余裕日数ラベルを表示するかどうか */
+  showFloatLabel?: boolean
   /** クリティカルパスを表示するかどうか */
   showCriticalPath?: boolean
   /** ミニマップ（全体鳥瞰）を表示するかどうか */

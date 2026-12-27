@@ -38,6 +38,11 @@ const {
   showSummaryTasks,
   showDeadlines,
   showTimeRanges,
+  showProgressLine,
+  progressLineBaseDate,
+  showFloat,
+  floatMode,
+  showFloatLabel,
   showMinimap,
   minimapOpacity,
   barShadowLevel,
@@ -169,6 +174,7 @@ const {
   redo,
   handleCommand,
   handleHistoryChange,
+  handleProgressLinePointClick,
   refresh,
   handleAddCommentFromContextMenu,
   handleAddCommentToRow,
@@ -587,6 +593,11 @@ const handleOpenSlideSchedule = async () => {
               v-model:show-summary-tasks="showSummaryTasks"
               v-model:show-deadlines="showDeadlines"
               v-model:show-time-ranges="showTimeRanges"
+              v-model:show-progress-line="showProgressLine"
+              v-model:progress-line-base-date="progressLineBaseDate"
+              v-model:show-float="showFloat"
+              v-model:float-mode="floatMode"
+              v-model:show-float-label="showFloatLabel"
               v-model:show-minimap="showMinimap"
               v-model:minimap-opacity="minimapOpacity"
               v-model:bar-shadow-level="barShadowLevel"
@@ -684,6 +695,7 @@ const handleOpenSlideSchedule = async () => {
             @row-toggle-collapse="handleRowToggleCollapse"
             @command="handleCommand"
             @history-change="handleHistoryChange"
+            @progress-line-point-click="handleProgressLinePointClick"
           />
         </div>
 

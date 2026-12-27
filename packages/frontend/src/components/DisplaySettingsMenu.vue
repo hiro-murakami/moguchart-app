@@ -3,7 +3,7 @@ import { computed, inject, ref, type Ref } from 'vue'
 import { useUserStore } from '@/stores/useUserStore'
 import { CALENDAR_WIDTH_PRESETS, ZOOM_PERCENT, DEFAULT_BAR_HEIGHT } from '@/modules/constants'
 import { DEFAULT_GRID_COLUMNS } from '@/modules/displaySettings'
-import type { BarLabelPosition, User } from '@functions/types/shared'
+import type { BarLabelPosition, FloatDisplayMode, User } from '@functions/types/shared'
 import themeDarkImg from '@/assets/theme-dark.png'
 import themeLightImg from '@/assets/theme-light.png'
 import themeSystemImg from '@/assets/theme-system.png'
@@ -16,6 +16,11 @@ const props = defineProps<{
   showSummaryTasks: boolean
   showDeadlines?: boolean
   showTimeRanges?: boolean
+  showProgressLine?: boolean
+  progressLineBaseDate?: string
+  showFloat?: boolean
+  floatMode?: FloatDisplayMode
+  showFloatLabel?: boolean
   showMinimap: boolean
   minimapOpacity?: number
   barShadowLevel: 'none' | 'small' | 'medium' | 'large'
@@ -53,6 +58,11 @@ const emit = defineEmits<{
   'update:showSummaryTasks': [value: boolean]
   'update:showDeadlines': [value: boolean]
   'update:showTimeRanges': [value: boolean]
+  'update:showProgressLine': [value: boolean]
+  'update:progressLineBaseDate': [value: string]
+  'update:showFloat': [value: boolean]
+  'update:floatMode': [value: FloatDisplayMode]
+  'update:showFloatLabel': [value: boolean]
   'update:showMinimap': [value: boolean]
   'update:minimapOpacity': [value: number]
   'update:barShadowLevel': [value: 'none' | 'small' | 'medium' | 'large']
@@ -94,6 +104,8 @@ const selectableGridColumns = computed(() => {
   if (props.enableProgress !== false) {
     cols.push({ id: 'progress', label: '進捗' })
   }
+  cols.push({ id: 'totalFloat', label: '全余裕' })
+  cols.push({ id: 'freeFloat', label: '自由余裕' })
   return cols
 })
 
@@ -258,6 +270,24 @@ const selectedBarLabelPosition = computed<BarLabelPosition>({
   },
   set: (val: BarLabelPosition | null) => {
     if (val != null) emit('update:barLabelPosition', val)
+  },
+})
+
+// --- フロート表示種別 ---
+const FLOAT_MODE_PRESETS: Array<{ label: string; value: FloatDisplayMode }> = [
+  { label: '全余裕', value: 'total' },
+  { label: '自由', value: 'free' },
+  { label: '両方', value: 'both' },
+]
+
+const selectedFloatMode = computed<FloatDisplayMode>({
+  get: () => {
+    const current = props.floatMode ?? 'both'
+    const found = FLOAT_MODE_PRESETS.find((p) => p.value === current)
+    return found ? current : 'both'
+  },
+  set: (val: FloatDisplayMode | null) => {
+    if (val != null) emit('update:floatMode', val)
   },
 })
 
@@ -447,6 +477,110 @@ const currentTheme = computed({
             @update:model-value="emit('update:showCriticalPath', $event as boolean)"
           />
         </div>
+
+        <!-- イナズマ線（進捗線）を表示（進捗率管理が有効なプロジェクトのみ） -->
+        <div v-if="enableProgress !== false" class="setting-row">
+          <div class="setting-label-group">
+            <v-icon size="20" color="error" class="setting-icon">mdi-flash-outline</v-icon>
+            <span class="setting-title">イナズマ線（進捗線）を表示</span>
+          </div>
+          <v-switch
+            :model-value="showProgressLine ?? false"
+            color="primary"
+            hide-details
+            density="compact"
+            class="setting-switch"
+            @update:model-value="emit('update:showProgressLine', $event as boolean)"
+          />
+        </div>
+
+        <!-- イナズマ線の基準日設定（イナズマ線ON時のみインデント表示） -->
+        <transition name="expand">
+          <div v-if="enableProgress !== false && showProgressLine" class="setting-row sub-row">
+            <div class="setting-label-group">
+              <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-calendar-today</v-icon>
+              <span class="setting-title sub-title text-medium-emphasis">基準日（空欄=今日）</span>
+            </div>
+            <div class="d-flex align-center" style="gap: 4px">
+              <input
+                type="date"
+                class="progress-line-date-input"
+                :value="progressLineBaseDate || ''"
+                aria-label="イナズマ線の基準日"
+                @change="emit('update:progressLineBaseDate', ($event.target as HTMLInputElement).value)"
+              />
+              <v-btn
+                v-if="progressLineBaseDate"
+                icon="mdi-close"
+                variant="text"
+                density="compact"
+                size="x-small"
+                title="今日に戻す"
+                @click="emit('update:progressLineBaseDate', '')"
+              />
+            </div>
+          </div>
+        </transition>
+
+        <!-- フロート／スラック（余裕日数）を表示 -->
+        <div class="setting-row">
+          <div class="setting-label-group">
+            <v-icon size="20" color="info" class="setting-icon">mdi-arrow-expand-right</v-icon>
+            <span class="setting-title">フロート（余裕日数）を表示</span>
+          </div>
+          <v-switch
+            :model-value="showFloat ?? false"
+            color="primary"
+            hide-details
+            density="compact"
+            class="setting-switch"
+            @update:model-value="emit('update:showFloat', $event as boolean)"
+          />
+        </div>
+
+        <!-- フロート詳細設定（フロートON時のみインデント表示） -->
+        <transition name="expand">
+          <div v-if="showFloat" class="d-flex flex-column">
+            <div class="setting-row sub-row">
+              <div class="setting-label-group">
+                <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-tune-variant</v-icon>
+                <span class="setting-title sub-title text-medium-emphasis">表示種別</span>
+              </div>
+              <v-btn-toggle
+                v-model="selectedFloatMode"
+                mandatory
+                density="compact"
+                color="primary"
+                variant="outlined"
+                class="setting-toggle"
+              >
+                <v-btn
+                  v-for="preset in FLOAT_MODE_PRESETS"
+                  :key="preset.value"
+                  :value="preset.value"
+                  size="x-small"
+                  class="setting-toggle-btn"
+                >
+                  {{ preset.label }}
+                </v-btn>
+              </v-btn-toggle>
+            </div>
+            <div class="setting-row sub-row">
+              <div class="setting-label-group">
+                <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-tag-outline</v-icon>
+                <span class="setting-title sub-title text-medium-emphasis">余裕日数ラベルを表示</span>
+              </div>
+              <v-switch
+                :model-value="showFloatLabel ?? true"
+                color="primary"
+                hide-details
+                density="compact"
+                class="setting-switch"
+                @update:model-value="emit('update:showFloatLabel', $event as boolean)"
+              />
+            </div>
+          </div>
+        </transition>
 
         <!-- 読み取り専用モード (canEdit時のみ) -->
         <div v-if="canEdit" class="setting-row">
@@ -1041,5 +1175,21 @@ const currentTheme = computed({
   opacity: 0;
   transform: translateY(-4px);
   max-height: 0;
+}
+
+.progress-line-date-input {
+  height: 28px;
+  padding: 0 6px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(var(--v-border-color), 0.35);
+  background-color: rgba(var(--v-theme-surface), 1);
+  color: rgb(var(--v-theme-on-surface));
+  outline: none;
+  max-width: 132px;
+}
+
+.progress-line-date-input:focus {
+  border-color: rgb(var(--v-theme-primary));
 }
 </style>

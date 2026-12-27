@@ -1178,6 +1178,7 @@ export interface TooltipOptions {
   calendarMode?: moguchart.AutoScheduleCalendarMode
   isHoliday?: moguchart.GanttHolidayChecker
   nonWorkingDays?: number[]
+  floatInfo?: moguchart.TaskFloatInfo | null
 }
 
 export const countWorkingDays = (
@@ -1382,6 +1383,48 @@ export const tooltip = (task: moguchart.GanttTask, isHourly?: boolean, options?:
     constraintDiv.appendChild(cLabelSpan)
     constraintDiv.appendChild(cDateSpan)
     container.appendChild(constraintDiv)
+  }
+
+  // フロート／スラック（余裕日数）情報（サマリータスクは対象外）
+  const floatInfo = options?.floatInfo
+  if (!isSummary && floatInfo) {
+    const tfDays = floatInfo.totalFloatWorkingDays ?? floatInfo.totalFloatDays
+    const ffDays = floatInfo.freeFloatWorkingDays ?? floatInfo.freeFloatDays
+    const isWorkingBasis = floatInfo.totalFloatWorkingDays !== undefined
+
+    const floatDiv = document.createElement('div')
+    floatDiv.style.fontSize = '11px'
+    floatDiv.style.marginTop = '1px'
+    floatDiv.style.marginBottom = '2px'
+    floatDiv.style.padding = '2px 6px'
+    floatDiv.style.borderRadius = '4px'
+    floatDiv.style.backgroundColor = floatInfo.isNegative
+      ? 'rgba(239, 68, 68, 0.16)'
+      : floatInfo.isCritical
+        ? 'rgba(245, 158, 11, 0.16)'
+        : 'rgba(56, 189, 248, 0.15)'
+    floatDiv.style.display = 'flex'
+    floatDiv.style.alignItems = 'center'
+    floatDiv.style.justifyContent = 'space-between'
+    floatDiv.style.gap = '6px'
+
+    const floatLabelSpan = document.createElement('span')
+    floatLabelSpan.style.opacity = '0.85'
+    floatLabelSpan.textContent = isWorkingBasis ? '稼働余裕:' : '余裕日数:'
+
+    const floatValueSpan = document.createElement('span')
+    floatValueSpan.style.color = floatInfo.isNegative
+      ? '#ef4444'
+      : floatInfo.isCritical
+        ? '#f59e0b'
+        : '#38bdf8'
+    floatValueSpan.style.fontWeight = 'bold'
+    floatValueSpan.style.whiteSpace = 'nowrap'
+    floatValueSpan.textContent = `全 ${tfDays}日 / 自由 ${ffDays}日`
+
+    floatDiv.appendChild(floatLabelSpan)
+    floatDiv.appendChild(floatValueSpan)
+    container.appendChild(floatDiv)
   }
 
   // タスク名
