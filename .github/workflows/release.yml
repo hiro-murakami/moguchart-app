@@ -1,0 +1,86 @@
+name: GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'リリースを作成する既存タグ名（例: v1.10.5）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          echo "対象タグ: ${TAG_NAME}"
+
+          # 既にリリースが存在する場合はスキップ
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            echo "GitHub Release ${TAG_NAME} は既に存在するためスキップします。"
+            exit 0
+          fi
+
+          # docs/release-notes.md から該当バージョンのセクションを抽出
+          NOTES_FILE="$(mktemp)"
+          trap 'rm -f "${NOTES_FILE}"' EXIT
+
+          TAG_NAME="${TAG_NAME}" node -e '
+            const fs = require("fs");
+            const tag = process.env.TAG_NAME;
+            const path = "docs/release-notes.md";
+            if (!fs.existsSync(path)) {
+              process.exit(0);
+            }
+            const content = fs.readFileSync(path, "utf-8");
+            const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const headingRe = new RegExp(`^##\\s+${escaped}\\s*$`, "m");
+            const match = headingRe.exec(content);
+            if (!match) {
+              process.exit(0);
+            }
+            let section = content.slice(match.index + match[0].length);
+            const nextHeading = section.search(/^##\s+/m);
+            if (nextHeading !== -1) {
+              section = section.slice(0, nextHeading);
+            }
+            section = section.replace(/\n---\s*$/, "").trim();
+            if (section) {
+              fs.writeFileSync(process.argv[1], section + "\n", "utf-8");
+            }
+          ' "${NOTES_FILE}"
+
+          ARGS=("${TAG_NAME}" --title "${TAG_NAME}")
+
+          if [[ "${TAG_NAME}" == *-* ]]; then
+            ARGS+=(--prerelease)
+          fi
+
+          if [[ -s "${NOTES_FILE}" ]]; then
+            echo "docs/release-notes.md の該当セクションをリリースノートとして使用します。"
+            ARGS+=(--notes-file "${NOTES_FILE}")
+          else
+            echo "docs/release-notes.md に ${TAG_NAME} が見つからないため、自動生成ノートを使用します。"
+            ARGS+=(--generate-notes)
+          fi
+
+          gh release create "${ARGS[@]}"
+          echo "GitHub Release ${TAG_NAME} を作成しました。"
