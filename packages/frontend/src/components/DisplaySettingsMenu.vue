@@ -86,6 +86,25 @@ const emit = defineEmits<{
   'reset-to-default': []
 }>()
 
+type SettingsTab = 'display' | 'panels' | 'appearance'
+const activeTab = ref<SettingsTab>('display')
+
+const activeAnalysisCount = computed(() => {
+  let count = 0
+  if (props.showCriticalPath) count++
+  if (props.enableProgress !== false && props.showProgressLine) count++
+  if (props.showFloat) count++
+  return count
+})
+
+const activePanelCount = computed(() => {
+  let count = 0
+  if (props.gridEnabled) count++
+  if (props.showMinimap) count++
+  if (props.canEdit && props.readonlyMode) count++
+  return count
+})
+
 const selectableGridColumns = computed(() => {
   const g = props.granularity || 'daily'
   const startLabel = g === 'monthly' ? '開始月' : g === 'hourly' ? '開始日時' : '開始日'
@@ -347,10 +366,12 @@ const currentTheme = computed({
         </template>
       </TutorialOverlay>
     </template>
-    <v-card class="pa-4 display-settings-card">
-      <div class="text-subtitle-1 font-weight-bold mb-3 d-flex align-center">
-        <v-icon size="22" class="mr-2" color="primary">mdi-tune-variant</v-icon>
-        表示設定
+
+    <v-card class="display-settings-card">
+      <!-- 固定ヘッダー -->
+      <div class="settings-header d-flex align-center">
+        <v-icon size="20" class="mr-2" color="primary">mdi-tune-variant</v-icon>
+        <span class="text-subtitle-1 font-weight-bold">表示設定</span>
         <v-spacer />
         <v-chip
           v-if="hasProjectDefault"
@@ -363,523 +384,644 @@ const currentTheme = computed({
         </v-chip>
       </div>
 
-      <!-- セクション 1: 表示項目 -->
-      <div class="section-label">表示項目</div>
-      <div class="settings-section mb-1">
-        <!-- 非表示行を表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-eye-off-outline</v-icon>
-            <span class="setting-title">非表示行を表示</span>
-          </div>
-          <v-switch
-            :model-value="showHiddenRows"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showHiddenRows', $event as boolean)"
-          />
-        </div>
-
-        <!-- 現在時刻線を表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-clock-outline</v-icon>
-            <span class="setting-title">現在時刻線を表示</span>
-          </div>
-          <v-switch
-            :model-value="showCurrentTimeLine"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showCurrentTimeLine', $event as boolean)"
-          />
-        </div>
-
-        <!-- 四半期（Q1〜Q4）を表示（日・月単位モード時のみ） -->
-        <div v-if="currentGranularity !== 'hourly'" class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-calendar-range</v-icon>
-            <span class="setting-title">四半期（Q1〜Q4）を表示</span>
-          </div>
-          <v-switch
-            :model-value="showQuarters ?? false"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showQuarters', $event as boolean)"
-          />
-        </div>
-
-        <!-- サマリータスクを表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-format-list-group</v-icon>
-            <span class="setting-title">サマリータスクを表示</span>
-          </div>
-          <v-switch
-            :model-value="showSummaryTasks"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showSummaryTasks', $event as boolean)"
-          />
-        </div>
-
-        <!-- デッドライン（期限）を表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-flag-checkered</v-icon>
-            <span class="setting-title">デッドライン（期限）を表示</span>
-          </div>
-          <v-switch
-            :model-value="showDeadlines ?? true"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showDeadlines', $event as boolean)"
-          />
-        </div>
-
-        <!-- 期間ハイライトを表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-calendar-range</v-icon>
-            <span class="setting-title">期間ハイライトを表示</span>
-          </div>
-          <v-switch
-            :model-value="showTimeRanges ?? true"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showTimeRanges', $event as boolean)"
-          />
-        </div>
-
-        <!-- クリティカルパスを表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="primary" class="setting-icon">mdi-chart-timeline-variant</v-icon>
-            <span class="setting-title">クリティカルパスを表示</span>
-          </div>
-          <v-switch
-            :model-value="showCriticalPath"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showCriticalPath', $event as boolean)"
-          />
-        </div>
-
-        <!-- イナズマ線（進捗線）を表示（進捗率管理が有効なプロジェクトのみ） -->
-        <div v-if="enableProgress !== false" class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="error" class="setting-icon">mdi-flash-outline</v-icon>
-            <span class="setting-title">イナズマ線（進捗線）を表示</span>
-          </div>
-          <v-switch
-            :model-value="showProgressLine ?? false"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showProgressLine', $event as boolean)"
-          />
-        </div>
-
-        <!-- イナズマ線の基準日設定（イナズマ線ON時のみインデント表示） -->
-        <transition name="expand">
-          <div v-if="enableProgress !== false && showProgressLine" class="setting-row sub-row">
-            <div class="setting-label-group">
-              <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-calendar-today</v-icon>
-              <span class="setting-title sub-title text-medium-emphasis">基準日（空欄=今日）</span>
-            </div>
-            <div class="d-flex align-center" style="gap: 4px">
-              <input
-                type="date"
-                class="progress-line-date-input"
-                :value="progressLineBaseDate || ''"
-                aria-label="イナズマ線の基準日"
-                @change="emit('update:progressLineBaseDate', ($event.target as HTMLInputElement).value)"
-              />
-              <v-btn
-                v-if="progressLineBaseDate"
-                icon="mdi-close"
-                variant="text"
-                density="compact"
-                size="x-small"
-                title="今日に戻す"
-                @click="emit('update:progressLineBaseDate', '')"
-              />
-            </div>
-          </div>
-        </transition>
-
-        <!-- フロート／スラック（余裕日数）を表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="info" class="setting-icon">mdi-arrow-expand-right</v-icon>
-            <span class="setting-title">フロート（余裕日数）を表示</span>
-          </div>
-          <v-switch
-            :model-value="showFloat ?? false"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showFloat', $event as boolean)"
-          />
-        </div>
-
-        <!-- フロート詳細設定（フロートON時のみインデント表示） -->
-        <transition name="expand">
-          <div v-if="showFloat" class="d-flex flex-column">
-            <div class="setting-row sub-row">
-              <div class="setting-label-group">
-                <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-tune-variant</v-icon>
-                <span class="setting-title sub-title text-medium-emphasis">表示種別</span>
-              </div>
-              <v-btn-toggle
-                v-model="selectedFloatMode"
-                mandatory
-                density="compact"
-                color="primary"
-                variant="outlined"
-                class="setting-toggle"
-              >
-                <v-btn
-                  v-for="preset in FLOAT_MODE_PRESETS"
-                  :key="preset.value"
-                  :value="preset.value"
-                  size="x-small"
-                  class="setting-toggle-btn"
-                >
-                  {{ preset.label }}
-                </v-btn>
-              </v-btn-toggle>
-            </div>
-            <div class="setting-row sub-row">
-              <div class="setting-label-group">
-                <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-tag-outline</v-icon>
-                <span class="setting-title sub-title text-medium-emphasis">余裕日数ラベルを表示</span>
-              </div>
-              <v-switch
-                :model-value="showFloatLabel ?? true"
-                color="primary"
-                hide-details
-                density="compact"
-                class="setting-switch"
-                @update:model-value="emit('update:showFloatLabel', $event as boolean)"
-              />
-            </div>
-          </div>
-        </transition>
-
-        <!-- 読み取り専用モード (canEdit時のみ) -->
-        <div v-if="canEdit" class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-lock-outline</v-icon>
-            <span class="setting-title">読み取り専用モード</span>
-          </div>
-          <v-switch
-            :model-value="readonlyMode"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:readonlyMode', $event as boolean)"
-          />
-        </div>
-
-        <!-- ミニマップを表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-map-outline</v-icon>
-            <span class="setting-title">ミニマップを表示</span>
-          </div>
-          <v-switch
-            :model-value="showMinimap"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:showMinimap', $event as boolean)"
-          />
-        </div>
-
-        <!-- ミニマップ不透明度（ミニマップON時のみインデント表示） -->
-        <transition name="expand">
-          <div v-if="showMinimap" class="setting-row sub-row">
-            <div class="setting-label-group">
-              <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-opacity</v-icon>
-              <span class="setting-title sub-title text-medium-emphasis">ミニマップ不透明度</span>
-            </div>
-            <div class="d-flex align-center">
-              <v-btn
-                icon="mdi-minus"
-                variant="flat"
-                density="compact"
-                size="small"
-                class="setting-round-btn"
-                :disabled="Math.round((minimapOpacity ?? 1) * 100) <= 20"
-                aria-label="不透明度を下げる"
-                @click="handleMinimapOpacityDecrease"
-              />
-              <span class="setting-value-text d-flex align-center justify-center px-1 cursor-default">
-                {{ Math.round((minimapOpacity ?? 1) * 100) }}%
-              </span>
-              <v-btn
-                icon="mdi-plus"
-                variant="flat"
-                density="compact"
-                size="small"
-                class="setting-round-btn"
-                :disabled="Math.round((minimapOpacity ?? 1) * 100) >= 100"
-                aria-label="不透明度を上げる"
-                @click="handleMinimapOpacityIncrease"
-              />
-            </div>
-          </div>
-        </transition>
-
-        <!-- マルチカラムグリッドを表示 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-table-column</v-icon>
-            <span class="setting-title">マルチカラムグリッドを表示</span>
-          </div>
-          <v-switch
-            :model-value="gridEnabled ?? false"
-            color="primary"
-            hide-details
-            density="compact"
-            class="setting-switch"
-            @update:model-value="emit('update:gridEnabled', $event as boolean)"
-          />
-        </div>
-
-        <!-- グリッド詳細設定（グリッドON時のみインデント表示） -->
-        <transition name="expand">
-          <div v-if="gridEnabled" class="d-flex flex-column" style="gap: 3px">
-            <div v-if="canEdit" class="setting-row sub-row">
-              <div class="setting-label-group">
-                <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-pencil-outline</v-icon>
-                <span class="setting-title sub-title text-medium-emphasis">セルのインライン編集</span>
-              </div>
-              <v-switch
-                :model-value="gridEditable ?? true"
-                color="primary"
-                hide-details
-                density="compact"
-                class="setting-switch"
-                @update:model-value="emit('update:gridEditable', $event as boolean)"
-              />
-            </div>
-            <div class="setting-row sub-row">
-              <div class="setting-label-group">
-                <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-sigma</v-icon>
-                <span class="setting-title sub-title text-medium-emphasis">集計フッター行を表示</span>
-              </div>
-              <v-switch
-                :model-value="gridShowFooter ?? false"
-                color="primary"
-                hide-details
-                density="compact"
-                class="setting-switch"
-                @update:model-value="emit('update:gridShowFooter', Boolean($event))"
-              />
-            </div>
-            <div class="setting-row sub-row flex-column align-start py-2" style="gap: 6px">
-              <div class="setting-label-group">
-                <v-icon size="18" color="medium-emphasis" class="setting-icon">mdi-view-column-outline</v-icon>
-                <span class="setting-title sub-title text-medium-emphasis">表示カラム（名前は常時表示）</span>
-              </div>
-              <div class="d-flex flex-wrap" style="gap: 6px; padding-left: 28px">
-                <v-chip
-                  v-for="col in selectableGridColumns"
-                  :key="col.id"
-                  size="small"
-                  :color="isGridColumnSelected(col.id) ? 'primary' : undefined"
-                  :variant="isGridColumnSelected(col.id) ? 'flat' : 'outlined'"
-                  class="cursor-pointer font-weight-medium"
-                  @click="toggleGridColumn(col.id)"
-                >
-                  <v-icon v-if="isGridColumnSelected(col.id)" start size="14">mdi-check</v-icon>
-                  {{ col.label }}
-                </v-chip>
-              </div>
-            </div>
-          </div>
-        </transition>
+      <!-- 固定タブバー -->
+      <div class="settings-tabs-bar">
+        <v-tabs
+          v-model="activeTab"
+          grow
+          density="compact"
+          color="primary"
+          height="38"
+          class="settings-tabs"
+        >
+          <v-tab value="display" class="settings-tab text-none">
+            <v-icon size="16" class="mr-1">mdi-eye-outline</v-icon>
+            <span>表示</span>
+            <span
+              v-if="activeAnalysisCount > 0"
+              class="tab-count-badge"
+              :title="`スケジュール分析 ${activeAnalysisCount} 件が有効`"
+            >
+              {{ activeAnalysisCount }}
+            </span>
+          </v-tab>
+          <v-tab value="panels" class="settings-tab text-none">
+            <v-icon size="16" class="mr-1">mdi-table-column</v-icon>
+            <span>表・マップ</span>
+            <span
+              v-if="activePanelCount > 0"
+              class="tab-count-badge"
+              :title="`補助パネル・編集ロック ${activePanelCount} 件が有効`"
+            >
+              {{ activePanelCount }}
+            </span>
+          </v-tab>
+          <v-tab value="appearance" class="settings-tab text-none">
+            <v-icon size="16" class="mr-1">mdi-palette-outline</v-icon>
+            <span>外観・サイズ</span>
+          </v-tab>
+        </v-tabs>
       </div>
 
-      <v-divider class="my-3" />
+      <!-- タブコンテンツ領域 -->
+      <div class="settings-body">
+        <v-window v-model="activeTab" :touch="false" class="settings-window">
+          <!-- タブ 1: 表示 -->
+          <v-window-item value="display" :transition="false" :reverse-transition="false">
+            <div class="tab-panel">
+              <div class="section-label">基本要素</div>
+              <div class="compact-toggle-grid mb-3">
+                <!-- 非表示行 -->
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="showHiddenRows"
+                  class="compact-toggle-card"
+                  :class="{ active: showHiddenRows }"
+                  title="非表示行を表示"
+                  @click="emit('update:showHiddenRows', !showHiddenRows)"
+                >
+                  <v-icon size="16" class="compact-toggle-icon">mdi-eye-off-outline</v-icon>
+                  <span class="compact-toggle-label">非表示行</span>
+                  <span class="mini-switch" aria-hidden="true">
+                    <span class="mini-switch-thumb" />
+                  </span>
+                </button>
 
-      <!-- セクション 2: サイズ・配置 -->
-      <div class="section-label">サイズ・配置</div>
-      <div class="settings-section mb-1">
-        <!-- ズーム -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-magnify-plus-outline</v-icon>
-            <span class="setting-title">ズーム</span>
-          </div>
-          <div class="d-flex align-center">
-            <v-btn
-              icon="mdi-minus"
-              variant="flat"
-              density="compact"
-              size="small"
-              class="setting-round-btn"
-              :disabled="(zoomPercent ?? 100) <= ZOOM_PERCENT.min"
-              aria-label="ズームアウト"
-              @click="handleZoomOut"
-            />
-            <TooltipBtn
-              :tooltip="(zoomPercent ?? 100) === 100 ? '標準倍率（100%）' : 'クリックで100%にリセット'"
-              variant="text"
-              density="compact"
-              size="small"
-              class="setting-value-text px-1 text-none"
-              @click="emit('update:zoomPercent', 100)"
-            >
-              {{ zoomPercent ?? 100 }}%
-            </TooltipBtn>
-            <v-btn
-              icon="mdi-plus"
-              variant="flat"
-              density="compact"
-              size="small"
-              class="setting-round-btn"
-              :disabled="(zoomPercent ?? 100) >= ZOOM_PERCENT.max"
-              aria-label="ズームイン"
-              @click="handleZoomIn"
-            />
-            <div class="setting-divider mx-1"></div>
-            <TooltipBtn
-              icon="mdi-restore"
-              :tooltip="`100%にリセット (${resetShortcutText})`"
-              variant="flat"
-              density="compact"
-              size="small"
-              class="setting-round-btn"
-              :disabled="(zoomPercent ?? 100) === 100"
-              aria-label="100%にリセット"
-              @click="emit('update:zoomPercent', 100)"
-            />
-          </div>
-        </div>
+                <!-- 現在時刻線 -->
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="showCurrentTimeLine"
+                  class="compact-toggle-card"
+                  :class="{ active: showCurrentTimeLine }"
+                  title="現在時刻線を表示"
+                  @click="emit('update:showCurrentTimeLine', !showCurrentTimeLine)"
+                >
+                  <v-icon size="16" class="compact-toggle-icon">mdi-clock-outline</v-icon>
+                  <span class="compact-toggle-label">現在時刻線</span>
+                  <span class="mini-switch" aria-hidden="true">
+                    <span class="mini-switch-thumb" />
+                  </span>
+                </button>
 
-        <!-- カレンダーの横幅 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-arrow-expand-horizontal</v-icon>
-            <span class="setting-title">カレンダー幅</span>
-          </div>
-          <v-btn-toggle
-            v-model="selectedCalendarWidth"
-            mandatory
-            density="compact"
-            color="primary"
-            variant="outlined"
-            class="setting-toggle"
-          >
-            <v-btn
-              v-for="preset in calendarPresets"
-              :key="preset.value"
-              :value="preset.value"
-              class="toggle-btn"
-            >
-              {{ preset.label }}
-            </v-btn>
-          </v-btn-toggle>
-        </div>
+                <!-- 四半期（Q1〜Q4）（日・月単位モード時のみ） -->
+                <button
+                  v-if="currentGranularity !== 'hourly'"
+                  type="button"
+                  role="switch"
+                  :aria-checked="showQuarters ?? false"
+                  class="compact-toggle-card"
+                  :class="{ active: showQuarters ?? false }"
+                  title="四半期（Q1〜Q4）を表示"
+                  @click="emit('update:showQuarters', !(showQuarters ?? false))"
+                >
+                  <v-icon size="16" class="compact-toggle-icon">mdi-calendar-month-outline</v-icon>
+                  <span class="compact-toggle-label">四半期 (Q1〜Q4)</span>
+                  <span class="mini-switch" aria-hidden="true">
+                    <span class="mini-switch-thumb" />
+                  </span>
+                </button>
 
-        <!-- バーの高さ -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-arrow-expand-vertical</v-icon>
-            <span class="setting-title">行の高さ</span>
-          </div>
-          <v-btn-toggle
-            v-model="selectedBarHeight"
-            mandatory
-            density="compact"
-            color="primary"
-            variant="outlined"
-            class="setting-toggle"
-          >
-            <v-btn
-              v-for="preset in BAR_HEIGHT_PRESETS"
-              :key="preset.value"
-              :value="preset.value"
-              class="toggle-btn"
-            >
-              {{ preset.label }}
-            </v-btn>
-          </v-btn-toggle>
-        </div>
+                <!-- サマリータスク -->
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="showSummaryTasks"
+                  class="compact-toggle-card"
+                  :class="{ active: showSummaryTasks }"
+                  title="サマリータスクを表示"
+                  @click="emit('update:showSummaryTasks', !showSummaryTasks)"
+                >
+                  <v-icon size="16" class="compact-toggle-icon">mdi-format-list-group</v-icon>
+                  <span class="compact-toggle-label">サマリータスク</span>
+                  <span class="mini-switch" aria-hidden="true">
+                    <span class="mini-switch-thumb" />
+                  </span>
+                </button>
 
-        <!-- バーの影 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-box-shadow</v-icon>
-            <span class="setting-title">バーの影</span>
-          </div>
-          <v-btn-toggle
-            v-model="selectedBarShadow"
-            mandatory
-            density="compact"
-            color="primary"
-            variant="outlined"
-            class="setting-toggle"
-          >
-            <v-btn
-              v-for="preset in BAR_SHADOW_PRESETS"
-              :key="preset.value"
-              :value="preset.value"
-              class="toggle-btn"
-            >
-              {{ preset.label }}
-            </v-btn>
-          </v-btn-toggle>
-        </div>
+                <!-- デッドライン -->
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="showDeadlines ?? true"
+                  class="compact-toggle-card"
+                  :class="{ active: showDeadlines ?? true }"
+                  title="デッドライン（期限）を表示"
+                  @click="emit('update:showDeadlines', !(showDeadlines ?? true))"
+                >
+                  <v-icon size="16" class="compact-toggle-icon">mdi-flag-checkered</v-icon>
+                  <span class="compact-toggle-label">デッドライン</span>
+                  <span class="mini-switch" aria-hidden="true">
+                    <span class="mini-switch-thumb" />
+                  </span>
+                </button>
 
-        <!-- タスク名の表示位置 -->
-        <div class="setting-row">
-          <div class="setting-label-group">
-            <v-icon size="20" color="medium-emphasis" class="setting-icon">mdi-format-text-wrapping-overflow</v-icon>
-            <span class="setting-title">タスク名の位置</span>
-          </div>
-          <v-btn-toggle
-            v-model="selectedBarLabelPosition"
-            mandatory
-            density="compact"
-            color="primary"
-            variant="outlined"
-            class="setting-toggle"
-          >
-            <v-btn
-              v-for="preset in BAR_LABEL_POSITION_PRESETS"
-              :key="preset.value"
-              :value="preset.value"
-              class="toggle-btn"
-            >
-              {{ preset.label }}
-            </v-btn>
-          </v-btn-toggle>
-        </div>
+                <!-- 期間ハイライト -->
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="showTimeRanges ?? true"
+                  class="compact-toggle-card"
+                  :class="{ active: showTimeRanges ?? true }"
+                  title="期間ハイライトを表示"
+                  @click="emit('update:showTimeRanges', !(showTimeRanges ?? true))"
+                >
+                  <v-icon size="16" class="compact-toggle-icon">mdi-calendar-range</v-icon>
+                  <span class="compact-toggle-label">期間ハイライト</span>
+                  <span class="mini-switch" aria-hidden="true">
+                    <span class="mini-switch-thumb" />
+                  </span>
+                </button>
+              </div>
+
+              <v-divider class="my-2.5" />
+
+              <div class="section-label">スケジュール分析</div>
+              <div class="settings-section">
+                <!-- クリティカルパスを表示 -->
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="primary" class="setting-icon">mdi-chart-timeline-variant</v-icon>
+                    <span class="setting-title">クリティカルパス</span>
+                  </div>
+                  <v-switch
+                    :model-value="showCriticalPath"
+                    color="primary"
+                    hide-details
+                    density="compact"
+                    class="setting-switch"
+                    @update:model-value="emit('update:showCriticalPath', $event as boolean)"
+                  />
+                </div>
+
+                <!-- イナズマ線（進捗線）（進捗率管理が有効なプロジェクトのみ） -->
+                <template v-if="enableProgress !== false">
+                  <div class="setting-row">
+                    <div class="setting-label-group">
+                      <v-icon size="19" color="error" class="setting-icon">mdi-flash-outline</v-icon>
+                      <span class="setting-title">イナズマ線（進捗線）</span>
+                    </div>
+                    <v-switch
+                      :model-value="showProgressLine ?? false"
+                      color="primary"
+                      hide-details
+                      density="compact"
+                      class="setting-switch"
+                      @update:model-value="emit('update:showProgressLine', $event as boolean)"
+                    />
+                  </div>
+
+                  <transition name="expand">
+                    <div v-if="showProgressLine" class="sub-panel">
+                      <div class="sub-panel-row">
+                        <div class="setting-label-group">
+                          <v-icon size="16" color="medium-emphasis" class="setting-icon">mdi-calendar-today</v-icon>
+                          <span class="setting-title sub-title text-medium-emphasis">基準日（空欄=今日）</span>
+                        </div>
+                        <div class="d-flex align-center" style="gap: 4px">
+                          <input
+                            type="date"
+                            class="progress-line-date-input"
+                            :value="progressLineBaseDate || ''"
+                            aria-label="イナズマ線の基準日"
+                            @change="emit('update:progressLineBaseDate', ($event.target as HTMLInputElement).value)"
+                          />
+                          <v-btn
+                            v-if="progressLineBaseDate"
+                            icon="mdi-close"
+                            variant="text"
+                            density="compact"
+                            size="x-small"
+                            title="今日に戻す"
+                            @click="emit('update:progressLineBaseDate', '')"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </transition>
+                </template>
+
+                <!-- フロート（余裕日数） -->
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="info" class="setting-icon">mdi-arrow-expand-right</v-icon>
+                    <span class="setting-title">フロート（余裕日数）</span>
+                  </div>
+                  <v-switch
+                    :model-value="showFloat ?? false"
+                    color="primary"
+                    hide-details
+                    density="compact"
+                    class="setting-switch"
+                    @update:model-value="emit('update:showFloat', $event as boolean)"
+                  />
+                </div>
+
+                <transition name="expand">
+                  <div v-if="showFloat" class="sub-panel">
+                    <div class="sub-panel-row">
+                      <div class="setting-label-group">
+                        <v-icon size="16" color="medium-emphasis" class="setting-icon">mdi-tune-variant</v-icon>
+                        <span class="setting-title sub-title text-medium-emphasis">表示種別</span>
+                      </div>
+                      <v-btn-toggle
+                        v-model="selectedFloatMode"
+                        mandatory
+                        density="compact"
+                        color="primary"
+                        variant="outlined"
+                        class="setting-toggle"
+                      >
+                        <v-btn
+                          v-for="preset in FLOAT_MODE_PRESETS"
+                          :key="preset.value"
+                          :value="preset.value"
+                          class="toggle-btn"
+                        >
+                          {{ preset.label }}
+                        </v-btn>
+                      </v-btn-toggle>
+                    </div>
+                    <div class="sub-panel-row">
+                      <div class="setting-label-group">
+                        <v-icon size="16" color="medium-emphasis" class="setting-icon">mdi-tag-outline</v-icon>
+                        <span class="setting-title sub-title text-medium-emphasis">余裕日数ラベル</span>
+                      </div>
+                      <v-switch
+                        :model-value="showFloatLabel ?? true"
+                        color="primary"
+                        hide-details
+                        density="compact"
+                        class="setting-switch"
+                        @update:model-value="emit('update:showFloatLabel', $event as boolean)"
+                      />
+                    </div>
+                  </div>
+                </transition>
+              </div>
+            </div>
+          </v-window-item>
+
+          <!-- タブ 2: 表・マップ -->
+          <v-window-item value="panels" :transition="false" :reverse-transition="false">
+            <div class="tab-panel">
+              <div class="section-label">マルチカラムグリッド</div>
+              <div class="settings-section">
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="medium-emphasis" class="setting-icon">mdi-table-column</v-icon>
+                    <span class="setting-title">マルチカラムグリッドを表示</span>
+                  </div>
+                  <v-switch
+                    :model-value="gridEnabled ?? false"
+                    color="primary"
+                    hide-details
+                    density="compact"
+                    class="setting-switch"
+                    @update:model-value="emit('update:gridEnabled', $event as boolean)"
+                  />
+                </div>
+
+                <transition name="expand">
+                  <div v-if="gridEnabled" class="sub-panel sub-panel-grid">
+                    <div
+                      class="compact-toggle-grid"
+                      :class="{ 'single-col': !canEdit }"
+                    >
+                      <button
+                        v-if="canEdit"
+                        type="button"
+                        role="switch"
+                        :aria-checked="gridEditable ?? true"
+                        class="compact-toggle-card sub-card"
+                        :class="{ active: gridEditable ?? true }"
+                        title="セルのインライン編集を有効にする"
+                        @click="emit('update:gridEditable', !(gridEditable ?? true))"
+                      >
+                        <v-icon size="15" class="compact-toggle-icon">mdi-pencil-outline</v-icon>
+                        <span class="compact-toggle-label">インライン編集</span>
+                        <span class="mini-switch" aria-hidden="true">
+                          <span class="mini-switch-thumb" />
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="switch"
+                        :aria-checked="gridShowFooter ?? false"
+                        class="compact-toggle-card sub-card"
+                        :class="{ active: gridShowFooter ?? false }"
+                        title="集計フッター行を表示"
+                        @click="emit('update:gridShowFooter', !(gridShowFooter ?? false))"
+                      >
+                        <v-icon size="15" class="compact-toggle-icon">mdi-sigma</v-icon>
+                        <span class="compact-toggle-label">集計フッター行</span>
+                        <span class="mini-switch" aria-hidden="true">
+                          <span class="mini-switch-thumb" />
+                        </span>
+                      </button>
+                    </div>
+
+                    <div class="sub-columns-block">
+                      <div class="setting-label-group mb-1.5">
+                        <v-icon size="15" color="medium-emphasis" class="setting-icon">mdi-view-column-outline</v-icon>
+                        <span class="setting-title sub-title text-medium-emphasis">表示カラム（名前は常時表示）</span>
+                      </div>
+                      <div class="grid-column-chips">
+                        <v-chip
+                          v-for="col in selectableGridColumns"
+                          :key="col.id"
+                          size="x-small"
+                          :color="isGridColumnSelected(col.id) ? 'primary' : undefined"
+                          :variant="isGridColumnSelected(col.id) ? 'flat' : 'outlined'"
+                          class="grid-col-chip cursor-pointer font-weight-medium"
+                          @click="toggleGridColumn(col.id)"
+                        >
+                          <v-icon v-if="isGridColumnSelected(col.id)" start size="12">mdi-check</v-icon>
+                          {{ col.label }}
+                        </v-chip>
+                      </div>
+                    </div>
+                  </div>
+                </transition>
+              </div>
+
+              <v-divider class="my-2.5" />
+
+              <div class="section-label">ミニマップ</div>
+              <div class="settings-section">
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="medium-emphasis" class="setting-icon">mdi-map-outline</v-icon>
+                    <span class="setting-title">ミニマップを表示</span>
+                  </div>
+                  <v-switch
+                    :model-value="showMinimap"
+                    color="primary"
+                    hide-details
+                    density="compact"
+                    class="setting-switch"
+                    @update:model-value="emit('update:showMinimap', $event as boolean)"
+                  />
+                </div>
+
+                <transition name="expand">
+                  <div v-if="showMinimap" class="sub-panel">
+                    <div class="sub-panel-row">
+                      <div class="setting-label-group">
+                        <v-icon size="16" color="medium-emphasis" class="setting-icon">mdi-opacity</v-icon>
+                        <span class="setting-title sub-title text-medium-emphasis">不透明度</span>
+                      </div>
+                      <div class="d-flex align-center">
+                        <v-btn
+                          icon="mdi-minus"
+                          variant="flat"
+                          density="compact"
+                          size="small"
+                          class="setting-round-btn"
+                          :disabled="Math.round((minimapOpacity ?? 1) * 100) <= 20"
+                          aria-label="不透明度を下げる"
+                          @click="handleMinimapOpacityDecrease"
+                        />
+                        <span class="setting-value-text d-flex align-center justify-center px-1 cursor-default">
+                          {{ Math.round((minimapOpacity ?? 1) * 100) }}%
+                        </span>
+                        <v-btn
+                          icon="mdi-plus"
+                          variant="flat"
+                          density="compact"
+                          size="small"
+                          class="setting-round-btn"
+                          :disabled="Math.round((minimapOpacity ?? 1) * 100) >= 100"
+                          aria-label="不透明度を上げる"
+                          @click="handleMinimapOpacityIncrease"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </transition>
+              </div>
+
+              <template v-if="canEdit">
+                <v-divider class="my-2.5" />
+
+                <div class="section-label">編集モード</div>
+                <div class="settings-section">
+                  <div class="setting-row">
+                    <div class="setting-label-group">
+                      <v-icon size="19" color="medium-emphasis" class="setting-icon">mdi-lock-outline</v-icon>
+                      <span class="setting-title">読み取り専用モード</span>
+                    </div>
+                    <v-switch
+                      :model-value="readonlyMode"
+                      color="primary"
+                      hide-details
+                      density="compact"
+                      class="setting-switch"
+                      @update:model-value="emit('update:readonlyMode', $event as boolean)"
+                    />
+                  </div>
+                </div>
+              </template>
+            </div>
+          </v-window-item>
+
+          <!-- タブ 3: 外観・サイズ -->
+          <v-window-item value="appearance" :transition="false" :reverse-transition="false">
+            <div class="tab-panel">
+              <div class="section-label">サイズ・配置</div>
+              <div class="settings-section">
+                <!-- ズーム -->
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="medium-emphasis" class="setting-icon">mdi-magnify-plus-outline</v-icon>
+                    <span class="setting-title">ズーム</span>
+                  </div>
+                  <div class="d-flex align-center">
+                    <v-btn
+                      icon="mdi-minus"
+                      variant="flat"
+                      density="compact"
+                      size="small"
+                      class="setting-round-btn"
+                      :disabled="(zoomPercent ?? 100) <= ZOOM_PERCENT.min"
+                      aria-label="ズームアウト"
+                      @click="handleZoomOut"
+                    />
+                    <TooltipBtn
+                      :tooltip="(zoomPercent ?? 100) === 100 ? '標準倍率（100%）' : 'クリックで100%にリセット'"
+                      variant="text"
+                      density="compact"
+                      size="small"
+                      class="setting-value-text px-1 text-none"
+                      @click="emit('update:zoomPercent', 100)"
+                    >
+                      {{ zoomPercent ?? 100 }}%
+                    </TooltipBtn>
+                    <v-btn
+                      icon="mdi-plus"
+                      variant="flat"
+                      density="compact"
+                      size="small"
+                      class="setting-round-btn"
+                      :disabled="(zoomPercent ?? 100) >= ZOOM_PERCENT.max"
+                      aria-label="ズームイン"
+                      @click="handleZoomIn"
+                    />
+                    <div class="setting-divider mx-1"></div>
+                    <TooltipBtn
+                      icon="mdi-restore"
+                      :tooltip="`100%にリセット (${resetShortcutText})`"
+                      variant="flat"
+                      density="compact"
+                      size="small"
+                      class="setting-round-btn"
+                      :disabled="(zoomPercent ?? 100) === 100"
+                      aria-label="100%にリセット"
+                      @click="emit('update:zoomPercent', 100)"
+                    />
+                  </div>
+                </div>
+
+                <!-- カレンダーの横幅 -->
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="medium-emphasis" class="setting-icon">mdi-arrow-expand-horizontal</v-icon>
+                    <span class="setting-title">カレンダー幅</span>
+                  </div>
+                  <v-btn-toggle
+                    v-model="selectedCalendarWidth"
+                    mandatory
+                    density="compact"
+                    color="primary"
+                    variant="outlined"
+                    class="setting-toggle"
+                  >
+                    <v-btn
+                      v-for="preset in calendarPresets"
+                      :key="preset.value"
+                      :value="preset.value"
+                      class="toggle-btn"
+                    >
+                      {{ preset.label }}
+                    </v-btn>
+                  </v-btn-toggle>
+                </div>
+
+                <!-- バーの高さ -->
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="medium-emphasis" class="setting-icon">mdi-arrow-expand-vertical</v-icon>
+                    <span class="setting-title">行の高さ</span>
+                  </div>
+                  <v-btn-toggle
+                    v-model="selectedBarHeight"
+                    mandatory
+                    density="compact"
+                    color="primary"
+                    variant="outlined"
+                    class="setting-toggle"
+                  >
+                    <v-btn
+                      v-for="preset in BAR_HEIGHT_PRESETS"
+                      :key="preset.value"
+                      :value="preset.value"
+                      class="toggle-btn"
+                    >
+                      {{ preset.label }}
+                    </v-btn>
+                  </v-btn-toggle>
+                </div>
+
+                <!-- バーの影 -->
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="medium-emphasis" class="setting-icon">mdi-box-shadow</v-icon>
+                    <span class="setting-title">バーの影</span>
+                  </div>
+                  <v-btn-toggle
+                    v-model="selectedBarShadow"
+                    mandatory
+                    density="compact"
+                    color="primary"
+                    variant="outlined"
+                    class="setting-toggle"
+                  >
+                    <v-btn
+                      v-for="preset in BAR_SHADOW_PRESETS"
+                      :key="preset.value"
+                      :value="preset.value"
+                      class="toggle-btn"
+                    >
+                      {{ preset.label }}
+                    </v-btn>
+                  </v-btn-toggle>
+                </div>
+
+                <!-- タスク名の表示位置 -->
+                <div class="setting-row">
+                  <div class="setting-label-group">
+                    <v-icon size="19" color="medium-emphasis" class="setting-icon">mdi-format-text-wrapping-overflow</v-icon>
+                    <span class="setting-title">タスク名の位置</span>
+                  </div>
+                  <v-btn-toggle
+                    v-model="selectedBarLabelPosition"
+                    mandatory
+                    density="compact"
+                    color="primary"
+                    variant="outlined"
+                    class="setting-toggle"
+                  >
+                    <v-btn
+                      v-for="preset in BAR_LABEL_POSITION_PRESETS"
+                      :key="preset.value"
+                      :value="preset.value"
+                      class="toggle-btn"
+                    >
+                      {{ preset.label }}
+                    </v-btn>
+                  </v-btn-toggle>
+                </div>
+              </div>
+
+              <v-divider class="my-2.5" />
+
+              <div class="section-label">テーマ</div>
+              <div class="theme-card-group mt-1">
+                <div
+                  v-for="option in themeOptions"
+                  :key="option.value"
+                  class="theme-card"
+                  :class="{ active: currentTheme === option.value }"
+                  role="button"
+                  tabindex="0"
+                  :aria-pressed="currentTheme === option.value"
+                  @click="currentTheme = option.value"
+                  @keydown.enter.prevent="currentTheme = option.value"
+                  @keydown.space.prevent="currentTheme = option.value"
+                >
+                  <div class="theme-card-thumbnail-wrapper">
+                    <img :src="option.image" :alt="option.title" class="theme-card-img" />
+                    <v-icon
+                      v-if="currentTheme === option.value"
+                      size="16"
+                      color="primary"
+                      class="theme-check-badge"
+                    >
+                      mdi-check-circle
+                    </v-icon>
+                  </div>
+                  <span class="theme-card-title mt-1">{{ option.title }}</span>
+                </div>
+              </div>
+            </div>
+          </v-window-item>
+        </v-window>
       </div>
 
-      <!-- デフォルト設定操作エリア（表示項目・サイズ配置が対象、テーマ・読み取り専用は個人設定） -->
-      <div class="default-actions-area mt-3">
+      <!-- 固定フッター（1行横並び） -->
+      <div class="settings-footer d-flex align-center">
         <v-tooltip
           :text="
             hasProjectDefault
@@ -891,39 +1033,39 @@ const currentTheme = computed({
           <template #activator="{ props: tooltipProps }">
             <div v-bind="tooltipProps">
               <v-btn
-                block
                 size="small"
                 variant="outlined"
                 prepend-icon="mdi-restore"
-                class="text-none"
+                class="text-none footer-btn"
                 :disabled="!canResetToDefault || savingDefault"
                 @click="emit('reset-to-default')"
               >
-                {{ hasProjectDefault ? 'プロジェクトのデフォルトに戻す' : 'デフォルトに戻す' }}
+                デフォルトに戻す
               </v-btn>
             </div>
           </template>
         </v-tooltip>
 
-        <div v-if="isOwner" class="d-flex align-center mt-2" style="gap: 6px">
+        <v-spacer />
+
+        <div v-if="isOwner" class="d-flex align-center" style="gap: 6px">
           <v-tooltip
             text="現在の表示項目・サイズ設定・行ヘッダー幅をこのプロジェクトのデフォルト値として保存します（テーマ・読み取り専用モードは除く）"
             location="top"
           >
             <template #activator="{ props: tooltipProps }">
-              <div v-bind="tooltipProps" class="flex-grow-1">
+              <div v-bind="tooltipProps">
                 <v-btn
-                  block
                   size="small"
                   color="primary"
                   variant="tonal"
                   prepend-icon="mdi-content-save-outline"
-                  class="text-none"
+                  class="text-none footer-btn"
                   :loading="savingDefault"
                   :disabled="savingDefault"
                   @click="emit('save-as-project-default')"
                 >
-                  現在の設定をプロジェクトのデフォルトに保存
+                  既定に保存
                 </v-btn>
               </div>
             </template>
@@ -942,33 +1084,6 @@ const currentTheme = computed({
           />
         </div>
       </div>
-
-      <v-divider class="my-3" />
-
-      <!-- セクション 3: テーマ -->
-      <div class="section-label">テーマ</div>
-      <div class="theme-card-group mt-1">
-        <div
-          v-for="option in themeOptions"
-          :key="option.value"
-          class="theme-card"
-          :class="{ active: currentTheme === option.value }"
-          @click="currentTheme = option.value"
-        >
-          <div class="theme-card-thumbnail-wrapper">
-            <img :src="option.image" :alt="option.title" class="theme-card-img" />
-            <v-icon
-              v-if="currentTheme === option.value"
-              size="16"
-              color="primary"
-              class="theme-check-badge"
-            >
-              mdi-check-circle
-            </v-icon>
-          </div>
-          <span class="theme-card-title mt-1.5">{{ option.title }}</span>
-        </div>
-      </div>
     </v-card>
   </v-menu>
 </template>
@@ -976,43 +1091,220 @@ const currentTheme = computed({
 <style scoped>
 .display-settings-card {
   user-select: none;
-  min-width: min(380px, calc(100vw - 32px));
-  max-width: min(420px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  width: min(432px, calc(100vw - 24px));
   max-height: calc(100dvh - 72px);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
-@media (max-height: 800px) {
-  .display-settings-card {
-    padding: 12px !important;
+.settings-header {
+  flex: 0 0 auto;
+  padding: 12px 16px 8px;
+}
+
+.settings-tabs-bar {
+  flex: 0 0 auto;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  padding: 0 8px;
+}
+
+.settings-tab {
+  min-width: 0 !important;
+  padding: 0 8px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+.tab-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  background-color: rgba(var(--v-theme-primary), 0.14);
+  color: rgb(var(--v-theme-primary));
+}
+
+.settings-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 16px;
+  min-height: 368px;
+}
+
+@media (max-height: 680px) {
+  .settings-body {
+    min-height: 0;
   }
-  .setting-row {
-    min-height: 34px;
+}
+
+.settings-window {
+  overflow: visible;
+}
+
+.tab-panel {
+  animation: tabFadeIn 0.14s ease-out;
+}
+
+@keyframes tabFadeIn {
+  from {
+    opacity: 0;
   }
+  to {
+    opacity: 1;
+  }
+}
+
+.settings-footer {
+  flex: 0 0 auto;
+  padding: 9px 16px;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background-color: rgba(var(--v-theme-on-surface), 0.02);
+  gap: 8px;
+}
+
+.footer-btn {
+  font-size: 12px !important;
+  letter-spacing: 0 !important;
 }
 
 .section-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   color: rgba(var(--v-theme-on-surface), 0.6);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   padding-left: 2px;
 }
 
 .settings-section {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
+/* 2列コンパクトトグルグリッド */
+.compact-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.compact-toggle-grid.single-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.compact-toggle-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 35px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background-color: rgba(var(--v-theme-on-surface), 0.02);
+  color: rgb(var(--v-theme-on-surface));
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.compact-toggle-card:hover {
+  background-color: rgba(var(--v-theme-on-surface), 0.055);
+  border-color: rgba(var(--v-theme-on-surface), 0.22);
+}
+
+.compact-toggle-card:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 1px;
+}
+
+.compact-toggle-card.active {
+  background-color: rgba(var(--v-theme-primary), 0.08);
+  border-color: rgba(var(--v-theme-primary), 0.42);
+}
+
+.compact-toggle-card.active:hover {
+  background-color: rgba(var(--v-theme-primary), 0.12);
+}
+
+.compact-toggle-card.sub-card {
+  height: 32px;
+  padding: 0 8px;
+  background-color: rgb(var(--v-theme-surface));
+}
+
+.compact-toggle-card.sub-card.active {
+  background-color: rgba(var(--v-theme-primary), 0.09);
+}
+
+.compact-toggle-icon {
+  flex-shrink: 0;
+  color: rgba(var(--v-theme-on-surface), 0.58);
+  transition: color 0.15s ease;
+}
+
+.compact-toggle-card.active .compact-toggle-icon {
+  color: rgb(var(--v-theme-primary));
+}
+
+.compact-toggle-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-switch {
+  flex: 0 0 auto;
+  position: relative;
+  width: 26px;
+  height: 15px;
+  border-radius: 999px;
+  background-color: rgba(var(--v-theme-on-surface), 0.24);
+  transition: background-color 0.16s ease;
+}
+
+.compact-toggle-card.active .mini-switch {
+  background-color: rgb(var(--v-theme-primary));
+}
+
+.mini-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease;
+}
+
+.compact-toggle-card.active .mini-switch-thumb {
+  transform: translateX(11px);
+}
+
+/* 通常設定行 */
 .setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 38px;
-  padding: 3px 6px;
+  min-height: 34px;
+  padding: 2px 6px;
   border-radius: 6px;
   transition: background-color 0.15s ease;
 }
@@ -1021,16 +1313,51 @@ const currentTheme = computed({
   background-color: rgba(var(--v-theme-on-surface), 0.04);
 }
 
-.setting-row.sub-row {
-  min-height: 34px;
-  padding-left: 28px;
-  background-color: rgba(var(--v-theme-on-surface), 0.02);
+/* サブ設定コンテナ */
+.sub-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 2px 0 4px 10px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border-left: 2px solid rgba(var(--v-theme-primary), 0.4);
+  background-color: rgba(var(--v-theme-on-surface), 0.03);
+}
+
+.sub-panel-grid {
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.sub-panel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  gap: 8px;
+}
+
+.sub-columns-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.grid-column-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.grid-col-chip {
+  height: 24px !important;
+  font-size: 11.5px !important;
 }
 
 .setting-label-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -1039,14 +1366,14 @@ const currentTheme = computed({
 }
 
 .setting-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   color: rgb(var(--v-theme-on-surface));
   white-space: nowrap;
 }
 
 .setting-title.sub-title {
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .setting-switch {
@@ -1054,9 +1381,9 @@ const currentTheme = computed({
 }
 
 .setting-round-btn {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
   border-radius: 50% !important;
   background-color: rgba(var(--v-theme-on-surface), 0.08) !important;
   color: rgb(var(--v-theme-on-surface)) !important;
@@ -1068,10 +1395,10 @@ const currentTheme = computed({
 }
 
 .setting-value-text {
-  min-width: 46px !important;
-  height: 28px !important;
+  min-width: 44px !important;
+  height: 26px !important;
   font-weight: 600;
-  font-size: 13px !important;
+  font-size: 12.5px !important;
   letter-spacing: 0;
   color: rgb(var(--v-theme-on-surface));
 }
@@ -1084,13 +1411,13 @@ const currentTheme = computed({
 
 /* セグメントボタン */
 .setting-toggle {
-  height: 30px !important;
+  height: 28px !important;
   border-radius: 6px !important;
   background-color: rgba(var(--v-theme-on-surface), 0.03);
 }
 
 .setting-toggle .toggle-btn {
-  height: 30px !important;
+  height: 28px !important;
   min-width: 34px !important;
   padding: 0 8px !important;
   font-size: 12px !important;
@@ -1110,7 +1437,7 @@ const currentTheme = computed({
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 6px;
+  padding: 7px 6px;
   border-radius: 8px;
   border: 1.5px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background-color: rgba(var(--v-theme-on-surface), 0.02);
@@ -1121,6 +1448,11 @@ const currentTheme = computed({
 .theme-card:hover {
   border-color: rgba(var(--v-theme-primary), 0.5);
   background-color: rgba(var(--v-theme-on-surface), 0.05);
+}
+
+.theme-card:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 1px;
 }
 
 .theme-card.active {
@@ -1137,7 +1469,7 @@ const currentTheme = computed({
 
 .theme-card-img {
   width: 100%;
-  max-width: 90px;
+  max-width: 88px;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border-radius: 4px;
@@ -1153,7 +1485,7 @@ const currentTheme = computed({
 }
 
 .theme-card-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   color: rgb(var(--v-theme-on-surface));
 }
@@ -1166,7 +1498,7 @@ const currentTheme = computed({
 /* アニメーション */
 .expand-enter-active,
 .expand-leave-active {
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
   overflow: hidden;
 }
 
@@ -1175,10 +1507,14 @@ const currentTheme = computed({
   opacity: 0;
   transform: translateY(-4px);
   max-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .progress-line-date-input {
-  height: 28px;
+  height: 26px;
   padding: 0 6px;
   font-size: 12px;
   border-radius: 6px;
