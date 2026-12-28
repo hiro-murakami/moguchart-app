@@ -40,6 +40,12 @@ import { usePrompt } from '@/composables/usePrompt'
 import { useLoading } from '@/composables/useLoading'
 import { useSnackbar } from '@/composables/useSnackbar'
 import { useExportData } from '@/composables/useExportData'
+import { getGoogleSheetsAccessToken } from '@/modules/googleSheets/auth'
+import {
+  GoogleSheetsApiError,
+  GoogleSheetsAuthError,
+  GoogleSheetsLimitError,
+} from '@/modules/googleSheets/types'
 import { escapeHtml, toDateString, toDateTimeString, toLocalDate, getContrastColor } from '@/modules/utils'
 import { convertProjectTimeRangesToGantt, slideProjectTimeRanges } from '@/modules/timeRanges'
 import {
@@ -1979,6 +1985,7 @@ export const useGanttChartView = () => {
   }
 
   const alert = useAlert()
+  const confirm = useConfirm()
   const snackbar = useSnackbar()
   const { exportAsCsv } = useExportData()
 
@@ -2168,6 +2175,205 @@ export const useGanttChartView = () => {
     }
   }
 
+  const exportAsGoogleSheets = async (projectName: string, forceConsent: boolean = false): Promise<void> => {
+    if (isExporting.value) return
+
+    // 未ログイン（公開閲覧）または匿名（ゲスト）ユーザーは Google ログインを案内
+    if (!userStore.firebaseUser || userStore.isAnonymous) {
+      const shouldSignIn = await confirm({
+        title: 'Google ログインが必要です',
+        message:
+          'Google スプレッドシートへエクスポートするには、Google アカウントでのログインが必要です。<br>Google でログインしますか？',
+        confirmText: 'Google でログイン',
+        cancelText: 'キャンセル',
+      })
+      if (shouldSignIn) {
+        await userStore.signIn()
+      }
+      return
+    }
+
+    const targetRows = displayRows.value
+    if (!Array.isArray(targetRows) || targetRows.length === 0) {
+      snackbar({ message: 'エクスポートするデータがありません。', color: 'warning' })
+      return
+    }
+
+    let openedPopupBlockedUrl: string | null = null
+    let shouldRetryWithConsent = false
+
+    isExporting.value = true
+    try {
+      // Safari 等のポップアップブロックを防ぐため、クリック直後のコンテキストでトークン取得を最初に実行
+      const accessToken = await getGoogleSheetsAccessToken({ forceConsent })
+
+      setIsLoading(true)
+
+      const { exportToGoogleSheets } = await import('@/modules/googleSheets')
+
+      const granularity = currentProject.value?.attribute?.granularity
+      let timelineScale: 'day' | 'month' | 'hour' | 'week' = 'day'
+      let baseCalendarPx = basePxPerDay.value || DEFAULT_PX_PER_DAY
+      if (granularity === 'monthly') {
+        timelineScale = 'month'
+        baseCalendarPx = basePxPerMonth.value || DEFAULT_PX_PER_MONTH
+      } else if (granularity === 'hourly') {
+        timelineScale = 'hour'
+        baseCalendarPx = basePxPerHour.value || DEFAULT_PX_PER_HOUR
+      }
+
+      const startDate = chartStartStr.value ? toLocalDate(chartStartStr.value) : undefined
+      const endDate = chartEndStr.value ? toLocalDate(chartEndStr.value) : undefined
+      const snapDurationMinutes =
+        currentProject.value?.attribute?.snapDurationMinutes ?? (granularity === 'hourly' ? 60 : 1440)
+
+      // 画面上のマルチカラムグリッドで左固定（pinned）が一部列に指定されている場合は連動させる
+      let frozenColumns: number | undefined
+      const gridCols = (chartOption.value.grid as any)?.columns
+      if (Array.isArray(gridCols)) {
+        const visibleGridCols = gridCols.filter((c: any) => c && c.visible !== false)
+        const pinnedGridCols = visibleGridCols.filter((c: any) => c.pinned === true || c.pinned === 'left')
+        if (pinnedGridCols.length > 0 && pinnedGridCols.length < visibleGridCols.length) {
+          const pinnedKeys = new Set<string>()
+          for (const gc of pinnedGridCols) {
+            if (gc.id === 'wbs') {
+              pinnedKeys.add('taskNo')
+              pinnedKeys.add('wbs')
+            } else if (gc.id === 'name') {
+              pinnedKeys.add('rowName')
+              pinnedKeys.add('taskName')
+            } else if (gc.id === 'assignees') {
+              pinnedKeys.add('assignees')
+            } else if (gc.id === 'startDate' || gc.id === 'startMonth' || gc.id === 'startDateTime') {
+              pinnedKeys.add('start')
+            } else if (gc.id === 'endDate' || gc.id === 'endMonth' || gc.id === 'endDateTime') {
+              pinnedKeys.add('end')
+            } else if (gc.id === 'duration' || gc.id === 'workingDays') {
+              pinnedKeys.add('duration')
+            } else if (gc.id === 'progress') {
+              pinnedKeys.add('progress')
+            }
+          }
+          const tableKeys = [
+            'taskNo',
+            'wbs',
+            'rowName',
+            'taskName',
+            'assignees',
+            'start',
+            'end',
+            'duration',
+            'progress',
+            'dependencies',
+          ]
+          // 左端から連続してピン固定された列数を算出（途切れがあれば全固定へフォールバック）
+          let contiguousPinned = 0
+          for (const key of tableKeys) {
+            if (pinnedKeys.has(key)) {
+              contiguousPinned++
+            } else {
+              break
+            }
+          }
+          if (contiguousPinned > 0) {
+            frozenColumns = contiguousPinned
+          }
+        }
+      }
+
+      const result = await exportToGoogleSheets(
+        {
+          projectName,
+          rows: targetRows,
+          timelineScale,
+          snapDurationMinutes,
+          baseCalendarPx,
+          startDate,
+          endDate,
+          isHoliday: (chartOption.value.calendar as any)?.isHoliday,
+          frozenColumns,
+          resolveUserDisplayName,
+          forceConsent,
+        },
+        {
+          getAccessToken: async () => accessToken,
+        },
+      )
+
+      const opened = window.open(result.spreadsheetUrl, '_blank', 'noopener,noreferrer')
+      snackbar({
+        message: 'Google スプレッドシートを作成しました。',
+        color: 'success',
+        timeout: 8000,
+        actionText: '開く',
+        onAction: () => {
+          window.open(result.spreadsheetUrl, '_blank', 'noopener,noreferrer')
+        },
+      })
+      if (!opened) {
+        openedPopupBlockedUrl = result.spreadsheetUrl
+      }
+    } catch (e: any) {
+      if (e instanceof GoogleSheetsAuthError) {
+        if (e.code === 'cancelled') {
+          return
+        }
+        await alert({
+          title: 'Google 認証エラー',
+          message: e.message,
+        })
+      } else if (e instanceof GoogleSheetsLimitError) {
+        await alert({
+          title: 'エクスポート上限エラー',
+          message: e.message,
+        })
+      } else if (e instanceof GoogleSheetsApiError) {
+        if ((e.isAuthError || e.isScopeError) && !forceConsent) {
+          shouldRetryWithConsent = true
+        } else {
+          await alert({
+            title: 'エラー',
+            message: e.message,
+          })
+        }
+      } else {
+        console.error('Google Sheets export failed:', e)
+        await alert({
+          title: 'エラー',
+          message: 'Google スプレッドシートのエクスポートに失敗しました。',
+        })
+      }
+    } finally {
+      isExporting.value = false
+      setIsLoading(false)
+    }
+
+    if (openedPopupBlockedUrl) {
+      const urlToOpen = openedPopupBlockedUrl
+      const shouldOpen = await confirm({
+        title: 'Google スプレッドシートを作成しました',
+        message:
+          'ブラウザのポップアップブロックにより自動で開けませんでした。<br>下のボタンから作成したスプレッドシートを開いてください。',
+        confirmText: 'スプレッドシートを開く',
+        cancelText: '閉じる',
+      })
+      if (shouldOpen) {
+        window.open(urlToOpen, '_blank', 'noopener,noreferrer')
+      }
+    } else if (shouldRetryWithConsent) {
+      const shouldRetry = await confirm({
+        title: 'アクセス権限の確認が必要です',
+        message:
+          'Google スプレッドシートの作成権限が確認できませんでした。<br>Google アカウントのアクセス許可画面を再度開いてやり直しますか？',
+        confirmText: '再認可してエクスポート',
+        cancelText: 'キャンセル',
+      })
+      if (shouldRetry) {
+        await exportAsGoogleSheets(projectName, true)
+      }
+    }
+  }
+
   const exportAsZip = async (projectId: string, projectName: string) => {
     setIsLoading(true)
     try {
@@ -2183,7 +2389,6 @@ export const useGanttChartView = () => {
       setIsLoading(false)
     }
   }
-  const confirm = useConfirm()
   const prompt = usePrompt()
   const { canUndo, canRedo, isUndoRedoing, pushAction, undo: _undo, redo: _redo, clearHistory: _clearHistory } = useUndoRedo()
 
@@ -7421,6 +7626,7 @@ export const useGanttChartView = () => {
     invalidateProjectCommentsCache,
     exportAsCsv,
     exportAsExcel,
+    exportAsGoogleSheets,
     exportAsPng,
     exportAsPdf,
     exportAsZip,

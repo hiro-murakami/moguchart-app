@@ -21,7 +21,8 @@ locals {
     "cloudfunctions.googleapis.com",
     "run.googleapis.com",
     "artifactregistry.googleapis.com",
-    "cloudbuild.googleapis.com"
+    "cloudbuild.googleapis.com",
+    "sheets.googleapis.com"
   ])
 }
 

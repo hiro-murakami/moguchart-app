@@ -193,6 +193,7 @@ const {
   projectComments,
   exportAsCsv,
   exportAsExcel,
+  exportAsGoogleSheets,
   exportAsPng,
   exportAsPdf,
   exportAsZip,
@@ -368,6 +369,12 @@ const handleExportExcel = async () => {
   }
 }
 
+const handleExportGoogleSheets = async () => {
+  if (currentProject.value) {
+    await exportAsGoogleSheets(currentProject.value.name)
+  }
+}
+
 const handleExportPng = async () => {
   if (currentProject.value) {
     await exportAsPng(currentProject.value.name)
@@ -480,6 +487,7 @@ const handleOpenSlideSchedule = async () => {
                     button-class="header-icon-btn"
                     @export-csv="handleExportCsv"
                     @export-excel="handleExportExcel"
+                    @export-google-sheets="handleExportGoogleSheets"
                     @export-zip="handleExportZip"
                     @export-png="handleExportPng"
                     @export-pdf="handleExportPdf"

@@ -11,6 +11,7 @@ import {
 } from 'firebase/auth'
 import { auth } from '@/firebase'
 import { toDateTimeString } from '@/modules/utils'
+import { clearGoogleSheetsAccessTokenCache } from '@/modules/googleSheets/auth'
 
 
 export const useUserStore = defineStore('user', {
@@ -222,6 +223,7 @@ export const useUserStore = defineStore('user', {
     },
 
     clear() {
+      clearGoogleSheetsAccessTokenCache()
       this.user = null
       this.firebaseUser = null
       this.collaborators = []
