@@ -430,7 +430,7 @@ const currentTheme = computed({
           <v-window-item value="display" :transition="false" :reverse-transition="false">
             <div class="tab-panel">
               <div class="section-label">基本要素</div>
-              <div class="compact-toggle-grid mb-3">
+              <div class="compact-toggle-grid">
                 <!-- 非表示行 -->
                 <button
                   type="button"
@@ -535,7 +535,7 @@ const currentTheme = computed({
                 </button>
               </div>
 
-              <v-divider class="my-2.5" />
+              <v-divider class="my-3" />
 
               <div class="section-label">スケジュール分析</div>
               <div class="settings-section">
@@ -724,7 +724,7 @@ const currentTheme = computed({
                     </div>
 
                     <div class="sub-columns-block">
-                      <div class="setting-label-group mb-1.5">
+                      <div class="setting-label-group mb-2">
                         <v-icon size="15" color="medium-emphasis" class="setting-icon">mdi-view-column-outline</v-icon>
                         <span class="setting-title sub-title text-medium-emphasis">表示カラム（名前は常時表示）</span>
                       </div>
@@ -747,7 +747,7 @@ const currentTheme = computed({
                 </transition>
               </div>
 
-              <v-divider class="my-2.5" />
+              <v-divider class="my-3" />
 
               <div class="section-label">ミニマップ</div>
               <div class="settings-section">
@@ -804,7 +804,7 @@ const currentTheme = computed({
               </div>
 
               <template v-if="canEdit">
-                <v-divider class="my-2.5" />
+                <v-divider class="my-3" />
 
                 <div class="section-label">編集モード</div>
                 <div class="settings-section">
@@ -985,7 +985,7 @@ const currentTheme = computed({
                 </div>
               </div>
 
-              <v-divider class="my-2.5" />
+              <v-divider class="my-3" />
 
               <div class="section-label">テーマ</div>
               <div class="theme-card-group mt-1">
