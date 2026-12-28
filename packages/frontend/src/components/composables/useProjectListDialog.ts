@@ -38,6 +38,31 @@ import { storeToRefs } from 'pinia'
 
 export type ProjectListTab = 'my' | 'starred' | 'public' | 'archived'
 
+const STORAGE_KEY_ACTIVE_TAB = 'moguchart:project-list-tab'
+const VALID_TABS: readonly ProjectListTab[] = ['my', 'starred', 'public', 'archived']
+
+const readStoredTab = (): ProjectListTab | null => {
+  if (typeof window === 'undefined') return null
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY_ACTIVE_TAB)
+    if (stored && (VALID_TABS as readonly string[]).includes(stored)) {
+      return stored as ProjectListTab
+    }
+  } catch {
+    // ストレージが利用できない環境では無視する
+  }
+  return null
+}
+
+const saveStoredTab = (tab: ProjectListTab): void => {
+  if (typeof window === 'undefined') return
+  try {
+    localStorage.setItem(STORAGE_KEY_ACTIVE_TAB, tab)
+  } catch {
+    // ストレージが利用できない環境では無視する
+  }
+}
+
 export const useProjectListDialog = (
   props: { modelValue: boolean },
   emit: {
@@ -57,7 +82,7 @@ export const useProjectListDialog = (
   const restoring = ref(false)
   const archiving = ref(false)
   const tagSaving = ref(false)
-  const activeTab = ref<ProjectListTab>('my')
+  const activeTab = ref<ProjectListTab>(readStoredTab() ?? 'my')
   const showArchived = computed(() => activeTab.value === 'archived')
   const searchQuery = ref('')
   const includedTags = ref<string[]>([])
@@ -216,6 +241,7 @@ export const useProjectListDialog = (
   const selectTab = (tab: ProjectListTab) => {
     hasManualTabSelectionDuringOpen = true
     activeTab.value = tab
+    saveStoredTab(tab)
   }
 
   watch(activeTab, () => {
@@ -308,11 +334,18 @@ export const useProjectListDialog = (
       if (val) {
         hasManualTabSelectionDuringOpen = false
         clearAllFilters()
-        activeTab.value = projects.value.length > 0 ? resolveInitialTab() : 'my'
+        const storedTab = readStoredTab()
+        if (storedTab) {
+          activeTab.value = storedTab
+        } else {
+          activeTab.value = projects.value.length > 0 ? resolveInitialTab() : 'my'
+        }
         await fetchProjects(true)
-        if (!hasManualTabSelectionDuringOpen) {
+        if (!hasManualTabSelectionDuringOpen && !storedTab) {
           activeTab.value = resolveInitialTab()
         }
+      } else {
+        saveStoredTab(activeTab.value)
       }
     },
   )
