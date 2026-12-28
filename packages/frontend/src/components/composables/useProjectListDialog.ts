@@ -36,7 +36,7 @@ import { useProjectStore } from '@/stores/useProjectStore'
 import { useUserStore } from '@/stores/useUserStore'
 import { storeToRefs } from 'pinia'
 
-export type ProjectListTab = 'my' | 'public' | 'starred' | 'archived'
+export type ProjectListTab = 'my' | 'starred' | 'public' | 'archived'
 
 export const useProjectListDialog = (
   props: { modelValue: boolean },
@@ -106,18 +106,18 @@ export const useProjectListDialog = (
 
   const tabCounts = computed<Record<ProjectListTab, number>>(() => ({
     my: myProjects.value.length,
-    public: publicProjects.value.length,
     starred: starredProjects.value.length,
+    public: publicProjects.value.length,
     archived: archivedProjects.value.length,
   }))
 
   /** 現在開いているタブに属するプロジェクト一覧（タグ・検索フィルタ適用前） */
   const tabProjects = computed<Project[]>(() => {
     switch (activeTab.value) {
-      case 'public':
-        return publicProjects.value
       case 'starred':
         return starredProjects.value
+      case 'public':
+        return publicProjects.value
       case 'archived':
         return archivedProjects.value
       case 'my':

@@ -80,8 +80,8 @@ const {
 
 const tabItems: { value: ProjectListTab; label: string; icon: string }[] = [
   { value: 'my', label: 'マイプロジェクト', icon: 'mdi-folder-account-outline' },
-  { value: 'public', label: '公開プロジェクト', icon: 'mdi-earth' },
   { value: 'starred', label: 'スター付き', icon: 'mdi-star-outline' },
+  { value: 'public', label: '公開プロジェクト', icon: 'mdi-earth' },
   { value: 'archived', label: 'アーカイブ済', icon: 'mdi-archive-outline' },
 ]
 
