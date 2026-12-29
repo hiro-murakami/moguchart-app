@@ -5,10 +5,6 @@ import { selectComments } from '@/modules/scripts'
 import type { Comment, User } from '@functions/types/shared'
 import { UNLABELED_VALUE } from '@/modules/constants'
 import { getCachedImageUrl, setImageSrc } from '@/modules/imageCache'
-import {
-  INTERACTIVE_TOOLTIP_ATTR,
-  forceCloseGanttChartTooltips,
-} from '@/modules/taskTooltipPositioning'
 
 const commentsCache = new Map<number, { data: Comment[]; fetchedAt: number }>()
 const rowCommentsCache = new Map<number, { data: Comment[]; fetchedAt: number }>()
@@ -23,8 +19,19 @@ export const setUserDisplayNameResolver = (resolver: ((identifier: string) => st
 /** ガントバー・行ヘッダーのツールチップと同じ表示遅延時間 (ms) - moguchart-core のデフォルト値 */
 const IMAGE_POPUP_DELAY = 500
 
+/** ガントチャートのツールチップを公式 API で即座に閉じる */
+const forceCloseGanttChartTooltips = () => {
+  document.querySelectorAll('gantt-chart').forEach((chart) => {
+    const ganttEl = chart as moguchart.GanttChartElement
+    if (typeof ganttEl.hideTooltip === 'function') {
+      ganttEl.hideTooltip()
+    }
+  })
+}
+
 /** ガントチャートのツールチップを一時的に非表示にする */
 const hideGanttChartTooltips = () => {
+  forceCloseGanttChartTooltips()
   document.querySelectorAll('gantt-chart').forEach((chart) => {
     const tip = chart.shadowRoot?.querySelector('.tooltip') as HTMLElement | null
     if (tip) {
@@ -666,6 +673,7 @@ export interface BarContentOptions {
   barHeightPx?: number
   isDark?: boolean
   isExporting?: boolean
+  showInsideProgressLabel?: boolean
 }
 
 const resolveIsDarkTheme = (explicitIsDark?: boolean): boolean => {
@@ -750,28 +758,39 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
     })
   }
 
+  const isExporting = resolveIsExporting(options?.isExporting)
+
   // サマリータスクの場合（ブラケット形状に最適化した専用レイアウト）
   if (task.type === 'summary') {
+    const reserveSummaryProgressRight =
+      options?.showInsideProgressLabel === true &&
+      (options?.barWidthPx === undefined || options.barWidthPx >= 110)
     const summaryContainer = document.createElement('div')
     summaryContainer.style.display = 'flex'
     summaryContainer.style.alignItems = 'center'
     summaryContainer.style.justifyContent = 'flex-start'
     summaryContainer.style.width = '100%'
     summaryContainer.style.height = '60%'
-    summaryContainer.style.padding = '0 8px'
+    summaryContainer.style.padding = reserveSummaryProgressRight
+      ? '0 calc(46px * var(--moguchart-font-scale, 1)) 0 8px'
+      : '0 8px'
     summaryContainer.style.boxSizing = 'border-box'
-    summaryContainer.style.gap = '6px'
     summaryContainer.style.whiteSpace = 'nowrap'
-    summaryContainer.style.overflow = 'hidden'
+    summaryContainer.style.overflow = 'clip'
     summaryContainer.style.pointerEvents = 'none'
     preventNativeDrag(summaryContainer)
+
+    const stickySummaryInner = document.createElement('div')
+    stickySummaryInner.style.cssText = isExporting
+      ? 'display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden;'
+      : 'position: sticky; left: calc(var(--moguchart-row-header-width, 0px) + 8px); display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden;'
 
     const iconSpan = document.createElement('span')
     iconSpan.style.fontSize = 'calc(10px * var(--moguchart-font-scale, 1))'
     iconSpan.style.opacity = '0.9'
     iconSpan.style.filter = 'drop-shadow(1px 1px 1px rgba(0,0,0,0.5))'
     iconSpan.textContent = '📁'
-    summaryContainer.appendChild(iconSpan)
+    stickySummaryInner.appendChild(iconSpan)
 
     const bgMatch = task.style ? task.style.match(/background-color:\s*([^;]+)/i) : null
     const bgColor = bgMatch?.[1]?.trim() || '#334155'
@@ -781,10 +800,10 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
     const nameSpan = document.createElement('span')
     nameSpan.style.cssText = `font-weight: 700; font-size: calc(11px * var(--moguchart-font-scale, 1)); text-shadow: ${
       isLightBg ? '0 1px 1px rgba(255,255,255,0.7)' : '1px 1px 2px rgba(0,0,0,0.6)'
-    }; color: ${textColor}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`
+    }; color: ${textColor}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;`
     const cleanName = (task.name || '').replace(/^[📁📂]\ufe0f?\s*/u, '')
     nameSpan.textContent = cleanName
-    summaryContainer.appendChild(nameSpan)
+    stickySummaryInner.appendChild(nameSpan)
 
     if (task.progress !== undefined && !Number.isNaN(task.progress)) {
       const progressBadge = document.createElement('span')
@@ -796,9 +815,10 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
         isLightBg ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.2)'
       };`
       progressBadge.textContent = `${Math.round(task.progress)}%`
-      summaryContainer.appendChild(progressBadge)
+      stickySummaryInner.appendChild(progressBadge)
     }
 
+    summaryContainer.appendChild(stickySummaryInner)
     return summaryContainer
   }
 
@@ -927,7 +947,6 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
   const barHeightPx = options?.barHeightPx ?? 32
   const barWidthPx = options?.barWidthPx
   const labelPosMode = options?.labelPosition ?? 'inside'
-  const isExporting = resolveIsExporting(options?.isExporting)
 
   const placeOutsideRight = (() => {
     if (labelPosMode === 'right') return true
@@ -1064,27 +1083,38 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
   }
 
   const isDark = resolveIsDarkTheme(options?.isDark)
+  const reserveProgressRight =
+    options?.showInsideProgressLabel === true &&
+    (barWidthPx === undefined || barWidthPx >= 110)
   const container = document.createElement('div')
   container.style.display = 'flex'
   container.style.flexDirection = 'column'
   container.style.justifyContent = 'flex-start'
   container.style.alignItems = 'flex-start'
+  container.style.width = '100%'
   container.style.height = '100%'
   container.style.boxSizing = 'border-box'
   container.style.whiteSpace = 'nowrap'
   // position: sticky を親の .scroll-container に対して機能させるため overflow: clip を使用する
   container.style.overflow = 'clip'
-  container.style.padding = '2px 8px'
-  container.style.gap = '1px'
+  container.style.padding = reserveProgressRight
+    ? '2px calc(44px * var(--moguchart-font-scale, 1)) 2px 8px'
+    : '2px 8px'
   container.style.pointerEvents = 'none'
   container.style.position = 'relative'
   preventNativeDrag(container)
+
+  // 長いバーが横スクロールで見切れた際に行ヘッダー右端へ追従するスティッキーコンテナ（エクスポート時は通常フロー）
+  const stickyContent = document.createElement('div')
+  stickyContent.style.cssText = isExporting
+    ? 'display: flex; flex-direction: column; align-items: flex-start; gap: 1px; max-width: 100%; overflow: hidden;'
+    : 'position: sticky; left: calc(var(--moguchart-row-header-width, 0px) + 8px); display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: fit-content; max-width: 100%; overflow: hidden;'
 
   const headerContainer = document.createElement('div')
   headerContainer.style.display = 'flex'
   headerContainer.style.alignItems = 'center'
   headerContainer.style.gap = '6px'
-  headerContainer.style.width = '100%'
+  headerContainer.style.maxWidth = '100%'
   headerContainer.style.overflow = 'hidden'
 
   // ロックアイコン
@@ -1099,7 +1129,7 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
   }
 
   const nameSpan = document.createElement('span')
-  nameSpan.style.cssText = `font-weight: bold; font-size: calc(12px * var(--moguchart-font-scale, 1)); text-shadow: 1px 1px 2px rgba(0,0,0,0.5); color: white; white-space: nowrap; ${task.labelStyle || ''}`
+  nameSpan.style.cssText = `font-weight: bold; font-size: calc(12px * var(--moguchart-font-scale, 1)); text-shadow: 1px 1px 2px rgba(0,0,0,0.5); color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; ${task.labelStyle || ''}`
 
   const searchKeywords = (task as any)._searchKeywords as string[] | undefined
   if (searchKeywords && searchKeywords.length > 0) {
@@ -1158,18 +1188,20 @@ export const barContent = (task: moguchart.GanttTask, options?: BarContentOption
     container.appendChild(createStickyBarThumbnail(String(task.id), imageUrls, isDark, isExporting))
   }
 
-  container.appendChild(headerContainer)
+  stickyContent.appendChild(headerContainer)
 
   if (description) {
     const descSpan = document.createElement('span')
-    descSpan.style.cssText = `font-size: calc(10px * var(--moguchart-font-scale, 1)); opacity: 0.9; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); color: white; overflow: hidden; text-overflow: ellipsis; width: 100%; display: block; ${task.labelStyle || ''}`
+    descSpan.style.cssText = `font-size: calc(10px * var(--moguchart-font-scale, 1)); opacity: 0.9; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); color: white; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; ${task.labelStyle || ''}`
     if (searchKeywords && searchKeywords.length > 0) {
       highlightText(description, searchKeywords, descSpan)
     } else {
       descSpan.textContent = description
     }
-    container.appendChild(descSpan)
+    stickyContent.appendChild(descSpan)
   }
+
+  container.appendChild(stickyContent)
 
   return container
 }
@@ -1179,6 +1211,7 @@ export interface TooltipOptions {
   isHoliday?: moguchart.GanttHolidayChecker
   nonWorkingDays?: number[]
   floatInfo?: moguchart.TaskFloatInfo | null
+  isDark?: boolean
 }
 
 export const countWorkingDays = (
@@ -1577,9 +1610,7 @@ export const tooltip = (task: moguchart.GanttTask, isHourly?: boolean, options?:
   // 画像プレビュー（クリックでライトボックス拡大表示に対応）
   const tooltipImageUrls = ((task as any).attribute?.imageUrls as string[] | undefined)?.filter(Boolean)
   if (tooltipImageUrls && tooltipImageUrls.length > 0) {
-    container.setAttribute(INTERACTIVE_TOOLTIP_ATTR, 'true')
-
-    const isDark = resolveIsDarkTheme()
+    const isDark = resolveIsDarkTheme(options?.isDark)
     const accentColor = isDark ? '#2563eb' : '#60a5fa'
     const moreHoverBg = isDark ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.15)'
 
@@ -2897,7 +2928,7 @@ export const createAssigneesCellEditor = (getOptions: () => AssigneesCellEditorO
     }
 
     // --- セル内プレースホルダ要素 ---
-    const isDark = !!document.querySelector('.v-theme--dark')
+    const isDark = context.theme ? context.theme === 'dark' : !!document.querySelector('.v-theme--dark')
     const hostEl = document.createElement('div')
     hostEl.tabIndex = 0
     hostEl.style.cssText = `
@@ -2938,7 +2969,7 @@ export const createAssigneesCellEditor = (getOptions: () => AssigneesCellEditorO
     hostEl.appendChild(hostTextSpan)
     hostEl.appendChild(hostChevron)
 
-    const updateHostPreview = () => {
+    const updateHostPreview = (notifyChange = true) => {
       if (selectedAssignees.length === 0) {
         hostTextSpan.textContent = '未割当'
         hostTextSpan.style.opacity = '0.45'
@@ -2947,8 +2978,11 @@ export const createAssigneesCellEditor = (getOptions: () => AssigneesCellEditorO
         hostTextSpan.textContent = names.join(', ')
         hostTextSpan.style.opacity = '1'
       }
+      if (notifyChange) {
+        context.onChange?.([...selectedAssignees])
+      }
     }
-    updateHostPreview()
+    updateHostPreview(false)
 
     // --- フローティングポップオーバー ---
     const bg = isDark ? '#1e1e2e' : '#ffffff'
@@ -3594,7 +3628,7 @@ export const createNameCellEditor = () => {
     hideGanttChartTooltips()
 
     let isFinished = false
-    const isDark = !!document.querySelector('.v-theme--dark')
+    const isDark = context.theme ? context.theme === 'dark' : !!document.querySelector('.v-theme--dark')
 
     const wrapper = document.createElement('div')
     wrapper.style.cssText = `
@@ -3630,14 +3664,6 @@ export const createNameCellEditor = () => {
       margin: 0;
     `
 
-    const syncHostEditingValue = (val: string) => {
-      const rootNode = wrapper.getRootNode() as ShadowRoot | null
-      const rowHost = rootNode?.host as any
-      if (rowHost && '_editingValue' in rowHost) {
-        rowHost._editingValue = val
-      }
-    }
-
     const finishCommit = (navigationDirection?: moguchart.GridCellNavigationDirection) => {
       if (isFinished) return
       isFinished = true
@@ -3653,7 +3679,7 @@ export const createNameCellEditor = () => {
     }
 
     input.addEventListener('input', () => {
-      syncHostEditingValue(input.value)
+      context.onChange?.(input.value)
     })
 
     input.addEventListener('keydown', (e: KeyboardEvent) => {

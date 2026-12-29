@@ -10,6 +10,7 @@ defineEmits<{
   exportZip: []
   exportPng: []
   exportPdf: []
+  exportPdfMultiPage: []
 }>()
 </script>
 
@@ -43,7 +44,10 @@ defineEmits<{
         <v-list-item-title>PNG でエクスポート</v-list-item-title>
       </v-list-item>
       <v-list-item prepend-icon="mdi-file-pdf-box" @click="$emit('exportPdf')">
-        <v-list-item-title>PDF でエクスポート</v-list-item-title>
+        <v-list-item-title>PDF でエクスポート（1ページ）</v-list-item-title>
+      </v-list-item>
+      <v-list-item prepend-icon="mdi-file-document-multiple-outline" @click="$emit('exportPdfMultiPage')">
+        <v-list-item-title>PDF でエクスポート（A4 複数ページ）</v-list-item-title>
       </v-list-item>
     </v-list>
   </v-menu>

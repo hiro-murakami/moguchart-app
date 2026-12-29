@@ -63,7 +63,6 @@ import {
   createAssigneesCellEditor,
   createNameCellEditor,
 } from '@/modules/ganttChartCustomRendering'
-import { attachCursorBasedTaskTooltip } from '@/modules/taskTooltipPositioning'
 import { useProjectStore } from '@/stores/useProjectStore'
 import { useUserStore } from '@/stores/useUserStore'
 import {
@@ -104,7 +103,7 @@ import type {
 import * as holiday_jp from '@holiday-jp/holiday_jp'
 import * as moguchart from '@mogura/moguchart-core'
 import type { GanttChartInstance } from '@mogura/moguchart-vue'
-import type { ExcelExportColumn } from '@mogura/moguchart-plugin-excel'
+import type { ExcelExportColumn, ExportExcelOptions } from '@mogura/moguchart-plugin-excel'
 import { cloneDeep, debounce, isEqual } from 'lodash'
 import { storeToRefs } from 'pinia'
 import { computed, inject, nextTick, ref, watch, watchEffect, type Ref } from 'vue'
@@ -506,27 +505,31 @@ export const useGanttChartView = () => {
       if (chart.updateComplete) {
         await chart.updateComplete
       }
-      if (typeof chart.resetScroll === 'function') {
-        chart.resetScroll()
-      } else {
-        const container = chart.shadowRoot?.querySelector('.scroll-container')
-        if (container) {
-          container.scrollLeft = 0
-          container.scrollTop = 0
-        }
-      }
+      chart.resetScroll()
       requestAnimationFrame(() => {
-        if (typeof chart.resetScroll === 'function') {
-          chart.resetScroll()
-        } else {
-          const container = chart.shadowRoot?.querySelector('.scroll-container')
-          if (container) {
-            container.scrollLeft = 0
-            container.scrollTop = 0
-          }
-        }
+        chart.resetScroll()
       })
     }
+  }
+
+  /**
+   * カレンダーを今日の日付へスムーズスクロールする
+   */
+  const scrollToToday = () => {
+    const chart = ganttChartRef.value
+    if (!chart) return
+    const today = new Date()
+    const start = chartStartStr.value ? toLocalDate(chartStartStr.value) : null
+    const end = chartEndStr.value ? toLocalDate(chartEndStr.value) : null
+    if (start && end) {
+      const startMs = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime()
+      const endMs = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999).getTime()
+      const todayMs = today.getTime()
+      if (todayMs < startMs || todayMs > endMs) {
+        snackbar({ message: '今日の日付は現在のカレンダー表示期間外です。', color: 'info' })
+      }
+    }
+    chart.scrollToToday({ align: 'center', behavior: 'smooth' })
   }
 
   const handleSelectProject = (id: string) => {
@@ -1406,6 +1409,7 @@ export const useGanttChartView = () => {
         margin: barMargin.value,
         cornerRadius: barCornerRadius.value,
         labelPosition: barLabelPosition.value,
+        stickyLabel: true,
       },
       label: {
         width: labelWidth.value,
@@ -1666,10 +1670,28 @@ export const useGanttChartView = () => {
             },
           }
         : {}),
+      tooltip: {
+        enabled: true,
+        delay: 500,
+        position: 'cursor',
+        interactive: (task: moguchart.GanttTask) => {
+          const latestTask =
+            displayRows.value.flatMap((r) => r.tasks).find((t) => String(t.id) === String(task.id)) ??
+            rows.value.flatMap((r) => r.tasks).find((t) => String(t.id) === String(task.id)) ??
+            task
+          const imageUrls = (latestTask as any)?.attribute?.imageUrls
+          return Array.isArray(imageUrls) && imageUrls.some(Boolean)
+        },
+        hideDelay: 200,
+        viewportMargin: 6,
+      },
       customRendering: {
-        barContent: (task: moguchart.GanttTask) => {
-          let barWidthPx: number | undefined
-          if (task.start && task.end) {
+        barContent: (task: moguchart.GanttTask, context?: moguchart.BarContentRenderContext) => {
+          let barWidthPx: number | undefined =
+            typeof context?.width === 'number' && Number.isFinite(context.width) && context.width > 0
+              ? context.width
+              : undefined
+          if (barWidthPx === undefined && task.start && task.end) {
             const startMs = new Date(task.start).getTime()
             const endMs = new Date(task.end).getTime()
             if (endMs > startMs) {
@@ -1685,27 +1707,28 @@ export const useGanttChartView = () => {
               }
             }
           }
-          const rawTheme = isPublicViewMode.value
-            ? ((publicThemeOverride.value || 'system') as 'light' | 'dark' | 'system')
-            : userStore.currentTheme
-          const isDark =
-            rawTheme === 'dark'
-              ? true
-              : rawTheme === 'light'
-                ? false
-                : typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-                  ? window.matchMedia('(prefers-color-scheme: dark)').matches
-                  : false
+          const isDark = context
+            ? context.theme === 'dark'
+            : isDarkThemeForChart
+          const progressOpt = context?.option?.progress
+          const showInsideProgressLabel =
+            (progressOpt
+              ? progressOpt.enabled !== false && progressOpt.showLabel !== false
+              : currentProject.value?.attribute?.enableProgress !== false) &&
+            (progressOpt?.labelPosition ?? 'inside') === 'inside' &&
+            typeof task.progress === 'number' &&
+            !Number.isNaN(task.progress)
           return barContent(task, {
             labelPosition: barLabelPosition.value,
             barWidthPx,
             fontScale: fontScale.value,
             barHeightPx: barHeight.value,
             isDark,
-            isExporting: isExporting.value,
+            isExporting: isExporting.value || Boolean(context?.isExporting),
+            showInsideProgressLabel,
           })
         },
-        tooltip: (task: moguchart.GanttTask) => {
+        tooltip: (task: moguchart.GanttTask, context?: moguchart.TooltipRenderContext) => {
           const latestTask =
             displayRows.value.flatMap((r) => r.tasks).find((t) => String(t.id) === String(task.id)) ??
             rows.value.flatMap((r) => r.tasks).find((t) => String(t.id) === String(task.id)) ??
@@ -1718,6 +1741,7 @@ export const useGanttChartView = () => {
             isHoliday,
             nonWorkingDays,
             floatInfo,
+            isDark: context ? context.theme === 'dark' : undefined,
           })
         },
         rowHeaderContent: (row: moguchart.GanttRow) => rowHeaderContent(row, barHeight.value),
@@ -2034,13 +2058,25 @@ export const useGanttChartView = () => {
     })
   }
 
-  const exportAsPdf = async (projectName: string) => {
+  const exportAsPdf = async (projectName: string, options?: { multiPage?: boolean }) => {
     const chart = ganttChartRef.value
     if (!chart) return
     await withNormalizedZoomForExport(async () => {
       try {
         await ensureExportPlugin(chart)
-        await chart.exportImage('pdf', { filename: projectName, download: true })
+        if (options?.multiPage) {
+          await chart.exportImage('pdf', {
+            filename: `${projectName}_A4`,
+            download: true,
+            pageSize: 'a4',
+            orientation: 'landscape',
+            repeatCalendarHeader: true,
+            repeatRowHeader: true,
+            margin: 10,
+          })
+        } else {
+          await chart.exportImage('pdf', { filename: projectName, download: true })
+        }
       } catch (e) {
         console.error('PDF export failed:', e)
         alert({
@@ -2124,20 +2160,49 @@ export const useGanttChartView = () => {
         timelineColumnWidth = Math.max(minColWidth, Math.round(calculatedUnitWidth * 10) / 10)
       }
 
-      await chart.exportExcel?.({
+      const isWorkingDaysCalendar =
+        granularity !== 'monthly' &&
+        granularity !== 'hourly' &&
+        (currentProject.value?.attribute?.autoScheduleCalendarMode === 'weekends' ||
+          currentProject.value?.attribute?.autoScheduleCalendarMode === 'weekends-holidays')
+      const hasAnyDeadline = displayRows.value.some((r) =>
+        r.tasks?.some((t) => t.type !== 'summary' && Boolean(t.deadline)),
+      )
+      const includeDeadlineCol =
+        showDeadlines.value && (hasAnyDeadline || (gridEnabled.value && gridColumns.value.includes('deadline')))
+      const excelDateNumFmt =
+        granularity === 'monthly'
+          ? 'yyyy/mm'
+          : granularity === 'hourly'
+            ? 'yyyy/mm/dd hh:mm'
+            : 'yyyy/mm/dd'
+      const excelDateColWidth = granularity === 'monthly' ? 11 : granularity === 'hourly' ? 18 : 13
+
+      const excelOptions: ExportExcelOptions = {
         filename,
         sheetName: sanitizedProjectName,
-        mode: 'both',
         timelineScale,
         snapDurationMinutes,
         timelineColumnWidth,
         startDate,
         endDate,
         isHoliday: (chartOption.value.calendar as any)?.isHoliday,
+        nonWorkingDays: (chartOption.value.calendar as any)?.nonWorkingDays,
+        showTimeRanges: showTimeRanges.value,
         download: true,
         columns: (defaultColumns: ExcelExportColumn[]) => {
+          const nextCols = [...defaultColumns]
+          const insertAfter = (targetKey: string, colsToInsert: ExcelExportColumn[]) => {
+            if (colsToInsert.length === 0) return
+            const idx = nextCols.findIndex((col) => col.key === targetKey)
+            if (idx !== -1) {
+              nextCols.splice(idx + 1, 0, ...colsToInsert)
+            } else {
+              nextCols.push(...colsToInsert)
+            }
+          }
+
           // タスク名(taskName)の直後に担当者カラムを挿入
-          const taskNameIndex = defaultColumns.findIndex((col) => col.key === 'taskName')
           const assigneeCol: ExcelExportColumn = {
             key: 'assignees',
             header: '担当者',
@@ -2154,14 +2219,83 @@ export const useGanttChartView = () => {
               return ''
             },
           }
-          if (taskNameIndex !== -1) {
-            const nextCols = [...defaultColumns]
-            nextCols.splice(taskNameIndex + 1, 0, assigneeCol)
-            return nextCols
+          insertAfter('taskName', [assigneeCol])
+
+          // 期限表示ON（期限設定タスクあり または グリッドで期限列表示中）の場合は期限カラムを追加
+          if (includeDeadlineCol) {
+            insertAfter('end', [
+              {
+                key: 'deadline',
+                header: '期限',
+                width: excelDateColWidth,
+                align: 'center',
+                numFmt: excelDateNumFmt,
+              },
+            ])
           }
-          return [...defaultColumns, assigneeCol]
+
+          // スナップショット差分比較中は計画開始・計画終了カラムを追加
+          if (isDiffActive.value) {
+            insertAfter(includeDeadlineCol ? 'deadline' : 'end', [
+              {
+                key: 'baselineStart',
+                header: '計画開始',
+                width: excelDateColWidth,
+                align: 'center',
+                numFmt: excelDateNumFmt,
+              },
+              {
+                key: 'baselineEnd',
+                header: '計画終了',
+                width: excelDateColWidth,
+                align: 'center',
+                numFmt: excelDateNumFmt,
+              },
+            ])
+          }
+
+          // 稼働日カレンダーが有効な場合は稼働日数カラムを期間の直後に追加
+          if (isWorkingDaysCalendar) {
+            insertAfter('duration', [
+              {
+                key: 'workingDays',
+                header: '稼働日',
+                width: 10,
+                align: 'right',
+                numFmt: '0"日"',
+              },
+            ])
+          }
+
+          // フロート表示ONの場合は表示種別に応じて全余裕・自由余裕カラムを追加
+          if (showFloat.value) {
+            const floatCols: ExcelExportColumn[] = []
+            if (floatMode.value === 'total' || floatMode.value === 'both') {
+              floatCols.push({
+                key: 'totalFloat',
+                header: '全余裕',
+                width: 10,
+                align: 'right',
+                numFmt: '0"日"',
+              })
+            }
+            if (floatMode.value === 'free' || floatMode.value === 'both') {
+              floatCols.push({
+                key: 'freeFloat',
+                header: '自由余裕',
+                width: 10,
+                align: 'right',
+                numFmt: '0"日"',
+              })
+            }
+            insertAfter('progress', floatCols)
+          }
+
+          return nextCols
         },
-      })
+      }
+
+      await chart.exportExcel?.(excelOptions)
       snackbar({ message: 'Excelファイルをエクスポートしました。', color: 'success' })
     } catch (e) {
       console.error('Excel export failed:', e)
@@ -5234,6 +5368,7 @@ export const useGanttChartView = () => {
   })
 
   const handleTaskContextMenu = (e: any) => {
+    ganttChartRef.value?.hideTooltip?.()
     const detail = getDetail<moguchart.TaskContextMenuEventDetail>(e)
     const { task, event } = detail
     event.preventDefault()
@@ -5718,6 +5853,7 @@ export const useGanttChartView = () => {
   }
 
   const handleRowHeaderContextMenu = (e: any) => {
+    ganttChartRef.value?.hideTooltip?.()
     if (typeof e?.preventDefault === 'function') {
       e.preventDefault()
     }
@@ -6450,6 +6586,7 @@ export const useGanttChartView = () => {
   })
 
   const handleChartContextMenu = (e: any) => {
+    ganttChartRef.value?.hideTooltip?.()
     if (isReadOnly.value) return
     const detail = getDetail<moguchart.ChartContextMenuEventDetail>(e)
     const { event, date, rowId } = detail
@@ -6659,11 +6796,9 @@ export const useGanttChartView = () => {
   // マウス位置の追跡
   const lastMouseX = ref(0)
   const lastMouseY = ref(0)
-  let hasMousePosition = false
   const handleMouseMove = (e: MouseEvent) => {
     lastMouseX.value = e.clientX
     lastMouseY.value = e.clientY
-    hasMousePosition = true
   }
 
   // mousemoveとfocusのイベントリスナー
@@ -6671,19 +6806,6 @@ export const useGanttChartView = () => {
     window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('focus', checkClipboardData)
   }
-
-  // タスクツールチップの表示位置をバー中央ではなくマウスカーソルの X 座標基準に補正
-  watch(
-    () => ganttChartRef.value?.element,
-    (chartEl, _prev, onCleanup) => {
-      if (!chartEl) return
-      const detach = attachCursorBasedTaskTooltip(chartEl, () =>
-        hasMousePosition ? lastMouseX.value : null,
-      )
-      onCleanup(detach)
-    },
-    { immediate: true },
-  )
 
   const handleCreateNewTask = async (date: Date, rowId: string) => {
     chartContextMenu.value.visible = false
@@ -6800,6 +6922,7 @@ export const useGanttChartView = () => {
    * マーカー右クリック時にコンテキストメニューを表示
    */
   const handleMarkerContextMenu = (e: any) => {
+    ganttChartRef.value?.hideTooltip?.()
     const detail = getDetail<moguchart.MarkerContextMenuEventDetail>(e)
     const { marker, rowId, event } = detail
     if (event && typeof event.preventDefault === 'function') {
@@ -7610,6 +7733,7 @@ export const useGanttChartView = () => {
     undo,
     redo,
     refresh,
+    scrollToToday,
     handleAddCommentFromContextMenu,
     handleAddCommentToRow,
     handleAddCommentToProject,

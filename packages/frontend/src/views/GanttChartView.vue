@@ -176,6 +176,7 @@ const {
   handleHistoryChange,
   handleProgressLinePointClick,
   refresh,
+  scrollToToday,
   handleAddCommentFromContextMenu,
   handleAddCommentToRow,
   handleAddCommentToProject,
@@ -296,6 +297,10 @@ const handleKeyDown = (e: KeyboardEvent) => {
     return
   }
 
+  if (e.key === 'Escape') {
+    ganttChartRef.value?.hideTooltip?.()
+  }
+
   const hasSelectedGridCells = Boolean(ganttChartRef.value?.getSelectedGridCells?.())
 
   if (e.metaKey || e.ctrlKey) {
@@ -387,6 +392,12 @@ const handleExportPdf = async () => {
   }
 }
 
+const handleExportPdfMultiPage = async () => {
+  if (currentProject.value) {
+    await exportAsPdf(currentProject.value.name, { multiPage: true })
+  }
+}
+
 const handleExportZip = async () => {
   if (currentProject.value) {
     await exportAsZip(currentProject.value.id, currentProject.value.name)
@@ -455,6 +466,14 @@ const handleOpenSlideSchedule = async () => {
                     tooltip="最新化"
                   />
                   <TooltipBtn
+                    icon="mdi-calendar-today"
+                    variant="text"
+                    density="comfortable"
+                    class="header-icon-btn"
+                    @click="scrollToToday"
+                    tooltip="今日へ移動"
+                  />
+                  <TooltipBtn
                     v-if="!isSnapshotMode && !isReadOnly"
                     icon="mdi-camera"
                     variant="text"
@@ -491,6 +510,7 @@ const handleOpenSlideSchedule = async () => {
                     @export-zip="handleExportZip"
                     @export-png="handleExportPng"
                     @export-pdf="handleExportPdf"
+                    @export-pdf-multi-page="handleExportPdfMultiPage"
                   />
                   <template v-if="!isSnapshotMode">
                     <v-divider vertical class="mx-1 header-divider" />
