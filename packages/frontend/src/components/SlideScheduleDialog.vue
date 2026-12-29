@@ -37,7 +37,7 @@ const dateInputType = computed(() => granularityToInputType(props.project?.attri
         if (!v) close()
       }
     "
-    max-width="600px"
+    :max-width="dateInputType === 'datetime-local' ? '680px' : '600px'"
   >
     <v-card v-draggable-dialog>
       <v-card-title class="pa-6 pb-2">
@@ -53,7 +53,7 @@ const dateInputType = computed(() => granularityToInputType(props.project?.attri
           </p>
 
           <v-row density="compact">
-            <v-col cols="6">
+            <v-col :cols="dateInputType === 'datetime-local' ? 12 : 6" sm="6">
               <DateInput
                 v-model="localStart"
                 :type="dateInputType"
@@ -65,7 +65,7 @@ const dateInputType = computed(() => granularityToInputType(props.project?.attri
                 hide-details="auto"
               />
             </v-col>
-            <v-col cols="6">
+            <v-col :cols="dateInputType === 'datetime-local' ? 12 : 6" sm="6">
               <DateInput
                 v-model="localEnd"
                 :type="dateInputType"

@@ -100,7 +100,7 @@ const formattedDatetime = computed(() => {
       <div v-show="isExpanded" class="px-2 pb-2">
         <v-divider class="mb-2" />
         <v-row density="comfortable">
-          <v-col>
+          <v-col cols="8">
             <v-text-field
               v-model="name"
               label="マイルストーン名"
@@ -111,10 +111,7 @@ const formattedDatetime = computed(() => {
               autocomplete="off"
             />
           </v-col>
-          <v-col cols="5">
-            <DateInput v-model="datetime" type="datetime-local" label-datetime="日時" hide-details="auto" />
-          </v-col>
-          <v-col cols="3">
+          <v-col cols="4">
             <v-color-input
               v-model="color"
               color-pip
@@ -124,6 +121,15 @@ const formattedDatetime = computed(() => {
               hide-details="auto"
               pip-location="prepend-inner"
               show-swatches
+            />
+          </v-col>
+          <v-col cols="12" sm="6">
+            <DateInput
+              v-model="datetime"
+              type="datetime-local"
+              label-daily="日付"
+              label-datetime="日時"
+              hide-details="auto"
             />
           </v-col>
         </v-row>

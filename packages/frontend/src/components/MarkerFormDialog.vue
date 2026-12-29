@@ -95,6 +95,14 @@ const presetColors = [
   '#8b5cf6', '#a855f7', '#d946ef', '#ec4899',
 ]
 
+// マーカー日時を DateInput (datetime-local) 用の YYYY-MM-DDTHH:mm:ss 形式に正規化
+const normalizeMarkerDate = (raw: string): string => {
+  const normalized = raw.replace(' ', 'T')
+  if (normalized.length <= 10) return `${normalized}T00:00:00`
+  if (/^\d{4,}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(normalized)) return `${normalized}:00`
+  return normalized.slice(0, 19)
+}
+
 // ダイアログが開いた時にフォーム値を初期化
 watch(
   () => props.modelValue,
@@ -102,16 +110,14 @@ watch(
     if (open) {
       if (props.marker) {
         name.value = props.marker.name || ''
-        // datetime-local用フォーマット（YYYY-MM-DDTHH:mm）に変換
-        const d = props.marker.date
-        date.value = d.length <= 10 ? `${d}T00:00` : d.replace(' ', 'T').slice(0, 16)
+        date.value = normalizeMarkerDate(props.marker.date)
         stylePreset.value = resolveStylePreset(props.marker.type, props.marker.anchor)
         color.value = props.marker.color || '#ef4444'
         fontSize.value = props.marker.fontSize
       } else {
         name.value = ''
         const defaultD = props.defaultDate || new Date().toISOString().slice(0, 10)
-        date.value = defaultD.length <= 10 ? `${defaultD}T00:00` : defaultD.replace(' ', 'T').slice(0, 16)
+        date.value = normalizeMarkerDate(defaultD)
         stylePreset.value = 'left-arrow'
         color.value = '#ef4444'
         fontSize.value = 'md'
@@ -169,12 +175,11 @@ const handleDelete = () => {
           autocomplete="off"
         />
 
-        <v-text-field
+        <DateInput
           v-model="date"
-          label="日時"
           type="datetime-local"
-          density="compact"
-          variant="outlined"
+          label-daily="日付"
+          label-datetime="日時"
           hide-details="auto"
           class="mb-3"
         />

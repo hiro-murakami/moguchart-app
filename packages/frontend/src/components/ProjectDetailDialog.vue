@@ -358,7 +358,7 @@ watch(
                         :available-tags="availableProjectTags"
                       />
                     </v-col>
-                    <v-col cols="6">
+                    <v-col :cols="dateInputType === 'datetime-local' ? 12 : 6" sm="6">
                       <DateInput
                         v-model="localStart"
                         :type="dateInputType"
@@ -372,7 +372,7 @@ watch(
                         class="mb-3"
                       />
                     </v-col>
-                    <v-col cols="6">
+                    <v-col :cols="dateInputType === 'datetime-local' ? 12 : 6" sm="6">
                       <DateInput
                         v-model="localEnd"
                         :type="dateInputType"

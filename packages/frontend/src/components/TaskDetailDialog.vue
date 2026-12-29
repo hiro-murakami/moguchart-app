@@ -435,7 +435,7 @@ watch(
         :help-text="isMilestone ? '担当者を指定できます' : '指定されたユーザーは、進捗率を変更できるようになります'"
         :users="props.users"
       />
-      <v-col :cols="isMilestone ? 6 : props.enableProgress ? 4 : 6">
+      <v-col :cols="isHourly ? 12 : isMilestone ? 6 : props.enableProgress ? 4 : 6" :sm="isHourly ? 6 : undefined">
         <DateInput
           v-model="localTask.start"
           :type="inputType"
@@ -451,7 +451,7 @@ watch(
           class="mb-3"
         />
       </v-col>
-      <v-col v-if="!isMilestone" :cols="props.enableProgress ? 4 : 6">
+      <v-col v-if="!isMilestone" :cols="isHourly ? 12 : props.enableProgress ? 4 : 6" :sm="isHourly ? 6 : undefined">
         <DateInput
           v-model="displayEnd"
           :type="inputType"
@@ -467,7 +467,7 @@ watch(
           class="mb-3"
         />
       </v-col>
-      <v-col v-if="props.enableProgress && !isMilestone" cols="4">
+      <v-col v-if="props.enableProgress && !isMilestone" :cols="isHourly ? 12 : 4" :sm="isHourly ? 4 : undefined">
         <v-number-input
           v-model="localTask.progress"
           label="進捗率"
@@ -484,7 +484,7 @@ watch(
           autocomplete="off"
         />
       </v-col>
-      <v-col cols="12" sm="4">
+      <v-col cols="12" :sm="isHourly ? (props.enableProgress && !isMilestone ? 8 : 6) : 4">
         <DateInput
           v-model="displayDeadline"
           :type="inputType"
@@ -497,7 +497,7 @@ watch(
           class="mb-3"
         />
       </v-col>
-      <v-col cols="12" :sm="localTask.constraintType ? 4 : 8">
+      <v-col cols="12" :sm="isHourly ? (localTask.constraintType ? 6 : props.enableProgress && !isMilestone ? 12 : 6) : localTask.constraintType ? 4 : 8">
         <v-select
           v-model="constraintTypeModel"
           :items="constraintTypeOptions"
@@ -510,7 +510,7 @@ watch(
           class="mb-3"
         />
       </v-col>
-      <v-col v-if="localTask.constraintType" cols="12" sm="4">
+      <v-col v-if="localTask.constraintType" cols="12" :sm="isHourly ? 6 : 4">
         <DateInput
           v-model="displayConstraintDate"
           :type="inputType"

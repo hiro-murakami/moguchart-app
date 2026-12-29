@@ -205,7 +205,7 @@ const previewStyle = computed(() => {
               show-swatches
             />
           </v-col>
-          <v-col cols="6">
+          <v-col :cols="inputType === 'datetime-local' ? 12 : 6" sm="6">
             <DateInput
               v-model="start"
               :type="inputType"
@@ -217,7 +217,7 @@ const previewStyle = computed(() => {
               hide-details="auto"
             />
           </v-col>
-          <v-col cols="6">
+          <v-col :cols="inputType === 'datetime-local' ? 12 : 6" sm="6">
             <DateInput
               v-model="end"
               :type="inputType"
