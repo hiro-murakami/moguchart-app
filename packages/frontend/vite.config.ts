@@ -59,8 +59,12 @@ export default defineConfig({
   optimizeDeps: {
     // リンクされたパッケージを事前バンドルから除外する（これで dedupe が効くようになります）
     exclude: ['@mogura/moguchart-core', '@mogura/moguchart-plugin-export', '@mogura/moguchart-plugin-excel', '@mogura/moguchart-vue'],
-    // 動的インポートされるライブラリを事前バンドル対象にして、初動時の full reload を防止する
-    include: ['exceljs', 'html2canvas-pro', 'jspdf'],
+    // 動的インポートされるプラグイン配下の依存ライブラリを事前バンドル対象にして、初回クリック時の full reload を防止する
+    include: [
+      '@mogura/moguchart-plugin-excel > exceljs',
+      '@mogura/moguchart-plugin-export > html2canvas-pro',
+      '@mogura/moguchart-plugin-export > jspdf',
+    ],
   },
   server: {
     proxy: {
@@ -68,6 +72,13 @@ export default defineConfig({
         // firebase-debug.log に出力されているエミュレータのURLを指定
         target: 'http://127.0.0.1:5001/firestore-sample-c7300/asia-northeast1/api',
         changeOrigin: true,
+      },
+      // ローカル開発時のみ Firebase Storage 画像を同一オリジン経由で取得し、
+      // 本番バケットの CORS 制限を維持したまま Blob キャッシュと PNG/PDF エクスポートを機能させる
+      '/__dev-firebase-storage': {
+        target: 'https://firebasestorage.googleapis.com',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/__dev-firebase-storage/, ''),
       },
     },
     fs: {

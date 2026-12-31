@@ -29,21 +29,38 @@ const cache = new Map<string, CacheEntry>()
 const fetched = new Map<string, Promise<string | null>>()
 
 /** キャッシュの最大エントリ数 */
-const MAX_CACHE_SIZE = 200
+const MAX_CACHE_SIZE = 500
+let minRequiredCacheSize = MAX_CACHE_SIZE
 
 /**
  * キャッシュサイズが上限を超えた場合、古いエントリを削除する（LRU方式）
  */
 const evictIfNeeded = () => {
-  if (cache.size <= MAX_CACHE_SIZE) return
+  const limit = Math.max(MAX_CACHE_SIZE, minRequiredCacheSize)
+  if (cache.size <= limit) return
 
   const entries = [...cache.entries()].sort((a, b) => a[1].lastAccess - b[1].lastAccess)
-  const toRemove = entries.slice(0, cache.size - MAX_CACHE_SIZE)
+  const toRemove = entries.slice(0, cache.size - limit)
   for (const [url, entry] of toRemove) {
     URL.revokeObjectURL(entry.objectUrl)
     cache.delete(url)
     fetched.delete(url)
   }
+}
+
+const FIREBASE_STORAGE_ORIGIN = 'https://firebasestorage.googleapis.com'
+const DEV_STORAGE_PROXY_PREFIX = '/__dev-firebase-storage'
+
+/**
+ * ローカル開発時（vite dev）に本番 Firebase Storage URL を fetch する際は、
+ * 本番バケットの CORS 制限を回避するため Vite の開発用プロキシ経路へ変換する。
+ * 本番ビルドではそのまま元 URL を返す。
+ */
+const resolveFetchUrl = (url: string): string => {
+  if (import.meta.env.DEV && url.startsWith(`${FIREBASE_STORAGE_ORIGIN}/`)) {
+    return `${DEV_STORAGE_PROXY_PREFIX}${url.slice(FIREBASE_STORAGE_ORIGIN.length)}`
+  }
+  return url
 }
 
 /**
@@ -52,7 +69,8 @@ const evictIfNeeded = () => {
  */
 const fetchAndCache = async (url: string): Promise<string | null> => {
   try {
-    const response = await fetch(url)
+    const fetchUrl = resolveFetchUrl(url)
+    const response = await fetch(fetchUrl)
     if (!response.ok) return null
 
     const blob = await response.blob()
@@ -130,6 +148,57 @@ export const preloadImages = (urls: string[]): void => {
   for (const url of urls) {
     if (!url || fetched.has(url)) continue
     fetched.set(url, fetchAndCache(url))
+  }
+}
+
+/**
+ * 指定されたすべての画像URLが Blob Object URL としてキャッシュされるまで待機する。
+ * PNG/PDF エクスポート直前に呼び出すことで、画面外タスクや未ロード画像が
+ * CORS や読み込み遅延で白抜けするのを防ぐ。
+ */
+export const ensureImagesCached = async (
+  urls: string[],
+  timeoutMs = 10000,
+): Promise<void> => {
+  const uniqueUrls = Array.from(new Set(urls.filter((u): u is string => Boolean(u && u.trim()))))
+  if (uniqueUrls.length === 0) return
+
+  // エクスポート対象プロジェクトの画像数が既定上限を超える場合に途中で revoke されないよう下限を拡張
+  if (uniqueUrls.length > minRequiredCacheSize) {
+    minRequiredCacheSize = uniqueUrls.length
+  }
+
+  const tasks = uniqueUrls.map(async (url) => {
+    const existing = cache.get(url)
+    if (existing) {
+      existing.lastAccess = Date.now()
+      return
+    }
+    let promise = fetched.get(url)
+    if (promise) {
+      const result = await promise
+      if (result) return
+      // 過去の一時失敗であればエクスポート前に1回だけリトライ
+      promise = fetchAndCache(url)
+      fetched.set(url, promise)
+      await promise
+      return
+    }
+    promise = fetchAndCache(url)
+    fetched.set(url, promise)
+    await promise
+  })
+
+  const allDone = Promise.allSettled(tasks).then(() => {})
+  if (timeoutMs > 0) {
+    let timerId: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<void>((resolve) => {
+      timerId = setTimeout(resolve, timeoutMs)
+    })
+    await Promise.race([allDone, timeout])
+    if (timerId !== undefined) clearTimeout(timerId)
+  } else {
+    await allDone
   }
 }
 

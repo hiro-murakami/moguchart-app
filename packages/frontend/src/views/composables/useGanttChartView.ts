@@ -200,7 +200,7 @@ const getDetail = <T>(e: T | { detail: T }): T => {
 
 import { useRoute, useRouter } from 'vue-router'
 import { fetchPublicGanttChart } from '@/modules/publicApi'
-import { preloadImages } from '@/modules/imageCache'
+import { ensureImagesCached, preloadImages } from '@/modules/imageCache'
 import { deleteImagesFromStorage } from '@/modules/storageUtils'
 import { useSnapshotDiff } from './useSnapshotDiff'
 
@@ -2014,15 +2014,41 @@ export const useGanttChartView = () => {
   const { exportAsCsv } = useExportData()
 
   /**
+   * 表示中の全行・全タスクに添付された画像 URL を収集する
+   */
+  const collectDisplayImageUrls = (): string[] => {
+    const urls: string[] = []
+    for (const row of displayRows.value) {
+      const rowUrls = (row as any).attribute?.imageUrls as string[] | undefined
+      if (Array.isArray(rowUrls)) {
+        for (const u of rowUrls) {
+          if (u) urls.push(u)
+        }
+      }
+      for (const task of row.tasks ?? []) {
+        const taskUrls = (task as any).attribute?.imageUrls as string[] | undefined
+        if (Array.isArray(taskUrls)) {
+          for (const u of taskUrls) {
+            if (u) urls.push(u)
+          }
+        }
+      }
+    }
+    return urls
+  }
+
+  /**
    * エクスポート処理用ラッパー関数
    * ズームの100%正規化・復元は @mogura/moguchart-plugin-export が自動で行うため、
-   * ここではローディング状態の管理のみを行う。
+   * ここではローディング状態の管理およびエクスポート前の画像キャッシュ完了待機を行う。
    */
   const withNormalizedZoomForExport = async (exportFn: () => Promise<void>) => {
     setIsLoading(true)
-    isExporting.value = true
-
     try {
+      // 全タスク・全行の画像を同一オリジンの Blob URL としてキャッシュしてからエクスポート状態へ切り替える
+      await ensureImagesCached(collectDisplayImageUrls())
+      isExporting.value = true
+      await nextTick()
       await exportFn()
     } finally {
       isExporting.value = false
