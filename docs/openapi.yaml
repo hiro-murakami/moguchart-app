@@ -86,7 +86,7 @@ paths:
                     example: ok
                   version:
                     type: string
-                    example: '1.0.0'
+                    example: '1.12.0'
 
   # ──────────────────────────────────────────────
   # Public Projects（認証不要）
@@ -1676,8 +1676,8 @@ components:
           default: daily
         snapDurationMinutes:
           type: integer
-          enum: [6, 15, 30, 60]
-          description: スナップ単位（分）。hourlyモード時に有効。
+          enum: [5, 6, 12, 15, 30, 60, 180, 360, 720, 1440]
+          description: スナップ単位（分）。hourlyモード（5 / 6 / 12 / 15 / 30 / 60分）および dailyモード（180 / 360 / 720 / 1440分）時に有効。
         disableRowReorder:
           type: boolean
           description: 行の入れ替えを禁止するかどうか（trueの場合、ドラッグ＆ドロップによる行の並び替えを無効化）
@@ -2031,7 +2031,7 @@ components:
           description: 親行ID（WBS階層用。nullまたは未設定時はルート行）
         collapsed:
           type: boolean
-          description: 折りたたみ状態（true: 配下の子行を折りたたむ、false: 展開）
+          description: '折りたたみ状態（true: 配下の子行を折りたたむ、false: 展開）'
         isSummary:
           type: boolean
           description: サマリー行（グループ行）かどうか
@@ -2230,7 +2230,7 @@ components:
         version:
           type: string
           description: バージョン情報
-          example: '0.6.9'
+          example: '1.12.0'
         project:
           type: object
           description: プロジェクトデータ
@@ -2376,12 +2376,21 @@ components:
         pxPerDay:
           type: number
           description: 1日あたりのpx数（日単位表示時）
+        basePxPerDay:
+          type: number
+          description: 基準カレンダー幅（1日あたりのpx数・倍率100%基準）
         pxPerMonth:
           type: number
           description: 1月あたりのpx数（月単位表示時）
+        basePxPerMonth:
+          type: number
+          description: 基準カレンダー幅（1月あたりのpx数・倍率100%基準）
         pxPerHour:
           type: number
           description: 1時間あたりのpx数（時間単位表示時）
+        basePxPerHour:
+          type: number
+          description: 基準カレンダー幅（1時間あたりのpx数・倍率100%基準）
         selectedLabels:
           type: array
           items:
@@ -2396,9 +2405,17 @@ components:
         baseRowHeaderWidth:
           type: number
           description: 基準行ヘッダーの幅 (px・倍率100%基準)
+        zoomPercent:
+          type: number
+          minimum: 50
+          maximum: 200
+          description: 表示倍率 (%)
         barHeight:
           type: number
           description: ガントバーの高さ (px)
+        baseBarHeight:
+          type: number
+          description: 基準ガントバーの高さ (px・倍率100%基準)
         commentSidebarOpen:
           type: boolean
           description: コメントサイドバーの開閉状態
@@ -2471,6 +2488,9 @@ components:
           items:
             type: string
           description: マルチカラムグリッドのカラム表示順序（カラムID配列）
+        gridWorkingDaysInitialized:
+          type: boolean
+          description: マルチカラムグリッドの「稼働日」カラム初期追加マイグレーション済みフラグ
         gridColumnWidths:
           type: object
           additionalProperties:
@@ -2479,6 +2499,12 @@ components:
         gridShowFooter:
           type: boolean
           description: マルチカラムグリッドの集計フッター行を表示するかどうか
+        gridRowHeaderWidth:
+          type: number
+          description: マルチカラムグリッド有効時の行ヘッダー全体幅 (px)
+        baseGridRowHeaderWidth:
+          type: number
+          description: マルチカラムグリッド有効時の基準行ヘッダー全体幅 (px・倍率100%基準)
         showQuarters:
           type: boolean
           description: カレンダーヘッダーに四半期（Q1〜Q4）を表示するかどうか
