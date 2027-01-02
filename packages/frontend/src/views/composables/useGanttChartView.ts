@@ -1674,14 +1674,7 @@ export const useGanttChartView = () => {
         enabled: true,
         delay: 500,
         position: 'cursor',
-        interactive: (task: moguchart.GanttTask) => {
-          const latestTask =
-            displayRows.value.flatMap((r) => r.tasks).find((t) => String(t.id) === String(task.id)) ??
-            rows.value.flatMap((r) => r.tasks).find((t) => String(t.id) === String(task.id)) ??
-            task
-          const imageUrls = (latestTask as any)?.attribute?.imageUrls
-          return Array.isArray(imageUrls) && imageUrls.some(Boolean)
-        },
+        interactive: true,
         hideDelay: 200,
         viewportMargin: 6,
       },
