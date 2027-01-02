@@ -5,7 +5,9 @@ const emit = defineEmits<{
   (e: 'navigate-to-top'): void
 }>()
 
-const { handleCreateWithGoogle, handleTryAsGuest } = usePublicCreateActions(() => emit('navigate-to-top'))
+const { handleCreateWithGoogle, handleCreateWithEmail, handleTryAsGuest } = usePublicCreateActions(() =>
+  emit('navigate-to-top'),
+)
 </script>
 
 <template>
@@ -33,6 +35,12 @@ const { handleCreateWithGoogle, handleTryAsGuest } = usePublicCreateActions(() =
         title="Googleで無料作成"
         subtitle="データを保存・チームで共同編集"
         @click="handleCreateWithGoogle"
+      />
+      <v-list-item
+        prepend-icon="mdi-email-outline"
+        title="メールで無料作成"
+        subtitle="メールアドレスでアカウント登録"
+        @click="handleCreateWithEmail"
       />
       <v-list-item
         prepend-icon="mdi-account-outline"

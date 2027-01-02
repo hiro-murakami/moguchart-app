@@ -1,19 +1,29 @@
 import { useUserStore } from '@/stores/useUserStore'
 import { useAlert } from '@/composables/useAlert'
+import { useLoginDialog } from '@/composables/useLoginDialog'
 
 /**
- * 公開URL閲覧モードから「Googleで無料作成」または「登録不要・ゲストですぐ試す」へ進む共通アクション。
+ * 公開URL閲覧モードから「Googleで無料作成」「メールで無料作成」または「登録不要・ゲストですぐ試す」へ進む共通アクション。
  * DialogProvider の配下（子コンポーネント）から呼び出すこと。
  */
 export function usePublicCreateActions(onNavigateToTop: () => void) {
   const userStore = useUserStore()
   const alert = useAlert()
+  const openLoginDialog = useLoginDialog()
 
   const handleCreateWithGoogle = async () => {
     await userStore.signIn()
-    if (userStore.firebaseUser) {
+    if (userStore.isAuthenticated) {
       onNavigateToTop()
     }
+  }
+
+  const handleCreateWithEmail = () => {
+    openLoginDialog({
+      mode: 'signup',
+      continueUrl: window.location.origin,
+      navigateToTopAfterAuth: true,
+    })
   }
 
   const handleTryAsGuest = async () => {
@@ -31,6 +41,7 @@ export function usePublicCreateActions(onNavigateToTop: () => void) {
 
   return {
     handleCreateWithGoogle,
+    handleCreateWithEmail,
     handleTryAsGuest,
   }
 }

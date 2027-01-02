@@ -55,6 +55,19 @@ const inputRules = {
     if (invalidLines.length === 0) return true
     return `${invalidLines.join(', ')} 行目: ${message.ERROR_INVALID_MAIL_ADDRESS}`
   },
+  /** パスワード強度チェック（8〜128文字、英字・数字を各1文字以上） */
+  password: (value: string) => {
+    if (!value) return true
+    const validLength = value.length >= 8 && value.length <= 128
+    const hasLetter = /[A-Za-z]/.test(value)
+    const hasNumber = /[0-9]/.test(value)
+    return (validLength && hasLetter && hasNumber) || message.ERROR_PASSWORD_POLICY
+  },
+  /** パスワード確認一致チェック */
+  passwordConfirm: (getTarget: () => string) => (value: string) => {
+    if (!value) return true
+    return value === getTarget() || message.ERROR_PASSWORD_MISMATCH
+  },
   dateBefore: (target: string) => (value: string) => {
     if (!value || !target) return true
     return value <= target || message.ERROR_DATE_BEFORE

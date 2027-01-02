@@ -4,20 +4,45 @@ import { selectUser, upsertUser, selectCollaborators } from '@/modules/scripts'
 import {
   signInWithPopup,
   signInAnonymously,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  updateProfile,
+  updatePassword,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
   GoogleAuthProvider,
   onAuthStateChanged,
   signOut as firebaseSignOut,
+  type ActionCodeSettings,
   type User as FirebaseUser,
 } from 'firebase/auth'
 import { auth } from '@/firebase'
 import { toDateTimeString } from '@/modules/utils'
 import { clearGoogleSheetsAccessTokenCache } from '@/modules/googleSheets/auth'
+import { getAuthErrorCode } from '@/modules/authErrors'
 
+let syncInFlightUid: string | null = null
+let syncInFlightPromise: Promise<void> | null = null
 
 export const useUserStore = defineStore('user', {
   state: () => ({
     user: null as User | null,
     firebaseUser: null as FirebaseUser | null,
+    /**
+     * Firebase User の emailVerified は reload() でインプレース更新されるため、
+     * Vue のリアクティビティを確実に発火させるためにプリミティブ state として保持する
+     */
+    emailVerified: false,
+    /** メール／パスワードプロバイダが紐づいているかどうか */
+    hasPasswordProvider: false,
+    /** 新規登録時の updateProfile 直後の表示名を保持（reload 前のフォールバック用） */
+    authDisplayName: '',
+    /** 新規登録直後の初回確認メール送信中フラグ */
+    verificationEmailSending: false,
+    /** 新規登録直後の初回確認メール送信に失敗した場合のフラグ */
+    verificationEmailFailed: false,
     /** 過去に関わったコラボレーター（補完候補用） */
     collaborators: [] as User[],
     /** バージョンが更新されたかどうか（初回ログイン時はfalse） */
@@ -30,12 +55,17 @@ export const useUserStore = defineStore('user', {
     currentUser(state): User | null {
       return state.user
     },
-    isAuthenticated(state): boolean {
-      return !!state.firebaseUser
-    },
     /** 匿名ログイン中かどうか */
     isAnonymous(state): boolean {
       return !!state.firebaseUser?.isAnonymous
+    },
+    /** メール／パスワード等でログイン済みだがメールアドレス未確認の状態かどうか */
+    isEmailUnverified(state): boolean {
+      return !!state.firebaseUser && !state.firebaseUser.isAnonymous && !state.emailVerified
+    },
+    /** アプリ本体を利用可能な認証済み状態かどうか（匿名またはメール確認済み） */
+    isAuthenticated(state): boolean {
+      return !!state.firebaseUser && (state.firebaseUser.isAnonymous || state.emailVerified)
     },
     currentTheme(state): 'light' | 'dark' | 'system' | undefined {
       return state.user?.attribute.theme
@@ -43,6 +73,19 @@ export const useUserStore = defineStore('user', {
   },
 
   actions: {
+    applyFirebaseUserMeta(firebaseUser: FirebaseUser | null) {
+      this.firebaseUser = firebaseUser
+      this.emailVerified = !!firebaseUser?.emailVerified
+      this.hasPasswordProvider = !!firebaseUser?.providerData?.some(
+        (profile) => profile?.providerId === EmailAuthProvider.PROVIDER_ID,
+      )
+      if (firebaseUser?.displayName) {
+        this.authDisplayName = firebaseUser.displayName
+      } else if (!firebaseUser) {
+        this.authDisplayName = ''
+      }
+    },
+
     async fetchUser(identifier: string) {
       if (!identifier) return
       this.user = await selectUser(identifier)
@@ -91,13 +134,132 @@ export const useUserStore = defineStore('user', {
       }
     },
 
-    async signIn() {
+    /** Googleログイン（エラーを呼び出し元へ通知する） */
+    async signInWithGoogle() {
       const provider = new GoogleAuthProvider()
+      const credential = await signInWithPopup(auth, provider)
+      this.verificationEmailFailed = false
+      this.applyFirebaseUserMeta(credential.user)
+    },
+
+    /** Googleログイン（既存呼び出し元向けの後方互換ラッパー） */
+    async signIn() {
       try {
-        await signInWithPopup(auth, provider)
+        await this.signInWithGoogle()
       } catch (error) {
         console.error('Sign in error:', error)
       }
+    },
+
+    /** メール／パスワードでログイン */
+    async signInWithEmail(email: string, password: string): Promise<{ emailVerified: boolean }> {
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password)
+      this.verificationEmailFailed = false
+      this.applyFirebaseUserMeta(credential.user)
+      return { emailVerified: credential.user.emailVerified }
+    },
+
+    /** メール／パスワードで新規アカウント登録し、確認メールを送信 */
+    async signUpWithEmail(
+      email: string,
+      password: string,
+      displayName: string,
+      continueUrl?: string,
+    ): Promise<{ verificationEmailSent: boolean }> {
+      const trimmedName = displayName.trim()
+      this.verificationEmailSending = true
+      this.verificationEmailFailed = false
+      try {
+        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password)
+
+        if (trimmedName) {
+          await updateProfile(credential.user, { displayName: trimmedName })
+        }
+
+        this.authDisplayName = trimmedName || credential.user.displayName || ''
+        this.applyFirebaseUserMeta(auth.currentUser ?? credential.user)
+
+        const actionCodeSettings: ActionCodeSettings = {
+          url: continueUrl || window.location.origin,
+        }
+        try {
+          await sendEmailVerification(credential.user, actionCodeSettings)
+          this.verificationEmailFailed = false
+          return { verificationEmailSent: true }
+        } catch (error) {
+          console.error('Failed to send verification email:', error)
+          this.verificationEmailFailed = true
+          return { verificationEmailSent: false }
+        }
+      } finally {
+        this.verificationEmailSending = false
+      }
+    },
+
+    /** 確認メールを再送信 */
+    async resendVerificationEmail(continueUrl?: string) {
+      const currentUser = auth.currentUser
+      if (!currentUser) {
+        throw new Error('認証ユーザーが見つかりません')
+      }
+      const actionCodeSettings: ActionCodeSettings = {
+        url: continueUrl || window.location.origin,
+      }
+      await sendEmailVerification(currentUser, actionCodeSettings)
+      this.verificationEmailFailed = false
+    },
+
+    /**
+     * メールアドレスの確認完了状態を再取得する。
+     * 確認完了していた場合は ID トークンを強制リフレッシュしてから DB 同期を行う。
+     */
+    async checkEmailVerification(): Promise<boolean> {
+      const currentUser = auth.currentUser
+      if (!currentUser) return false
+
+      await currentUser.reload()
+      const refreshedUser = auth.currentUser ?? currentUser
+
+      if (!refreshedUser.emailVerified) {
+        this.applyFirebaseUserMeta(refreshedUser)
+        return false
+      }
+
+      // IDトークン内の email_verified クレームを即時反映させるため強制リフレッシュ
+      await refreshedUser.getIdToken(true)
+      this.verificationEmailFailed = false
+      this.applyFirebaseUserMeta(refreshedUser)
+      await this.syncAuthenticatedUser(refreshedUser)
+      return true
+    },
+
+    /**
+     * パスワード再設定メールを送信する。
+     * Email Enumeration Protection 前提のため auth/user-not-found は成功扱いにする。
+     */
+    async sendPasswordReset(email: string) {
+      const actionCodeSettings: ActionCodeSettings = {
+        url: window.location.origin,
+      }
+      try {
+        await sendPasswordResetEmail(auth, email.trim(), actionCodeSettings)
+      } catch (error) {
+        if (getAuthErrorCode(error) === 'auth/user-not-found') {
+          return
+        }
+        throw error
+      }
+    },
+
+    /** 現在のパスワードで再認証したうえでパスワードを変更 */
+    async changePassword(currentPassword: string, newPassword: string) {
+      const currentUser = auth.currentUser
+      if (!currentUser || !currentUser.email) {
+        throw new Error('認証ユーザーが見つかりません')
+      }
+      const credential = EmailAuthProvider.credential(currentUser.email, currentPassword)
+      await reauthenticateWithCredential(currentUser, credential)
+      await updatePassword(currentUser, newPassword)
     },
 
     /** 匿名ログイン */
@@ -118,10 +280,15 @@ export const useUserStore = defineStore('user', {
       }
     },
 
-    initializeAuthListener() {
-      onAuthStateChanged(auth, async (firebaseUser) => {
-        this.firebaseUser = firebaseUser
-        if (firebaseUser) {
+    /** 認証完了済み（確認済みまたは匿名）ユーザーを DB・コラボレーター情報と同期する */
+    async syncAuthenticatedUser(firebaseUser: FirebaseUser) {
+      if (syncInFlightUid === firebaseUser.uid && syncInFlightPromise) {
+        return syncInFlightPromise
+      }
+
+      syncInFlightUid = firebaseUser.uid
+      const task = (async () => {
+        try {
           // まず uid で検索
           await this.fetchUser(firebaseUser.uid)
 
@@ -129,6 +296,11 @@ export const useUserStore = defineStore('user', {
           if (!this.user && firebaseUser.email) {
             await this.fetchUser(firebaseUser.email)
           }
+
+          const fallbackDisplayName =
+            firebaseUser.displayName ||
+            this.authDisplayName ||
+            (firebaseUser.isAnonymous ? 'ゲスト' : '')
 
           if (this.user) {
             const previousVersion = this.user.attribute?.appVersion
@@ -143,13 +315,12 @@ export const useUserStore = defineStore('user', {
               id: firebaseUser.uid,
               email: firebaseUser.email || this.user.email || undefined,
               // 既存の displayName が設定されている場合は保持し、未設定の場合のみ初期値を設定
-              displayName:
-                this.user.displayName || firebaseUser.displayName || (firebaseUser.isAnonymous ? 'ゲスト' : ''),
+              displayName: this.user.displayName || fallbackDisplayName,
               attribute: {
                 ...this.user.attribute,
                 authorityInputHistory: cleanHistory,
                 lastLoginAt: toDateTimeString(),
-                photoURL: firebaseUser.photoURL,
+                photoURL: firebaseUser.photoURL ?? this.user.attribute?.photoURL ?? null,
                 appVersion: VERSION,
               },
             }
@@ -157,7 +328,7 @@ export const useUserStore = defineStore('user', {
             this.user = {
               id: firebaseUser.uid,
               email: firebaseUser.email || undefined,
-              displayName: firebaseUser.displayName || (firebaseUser.isAnonymous ? 'ゲスト' : ''),
+              displayName: fallbackDisplayName,
               attribute: {
                 lastLoginAt: toDateTimeString(),
                 photoURL: firebaseUser.photoURL,
@@ -165,20 +336,48 @@ export const useUserStore = defineStore('user', {
               },
             }
           }
+
           if (this.user) {
             await this.saveUser(this.user)
           }
           // コラボレーター一覧を自動取得
           await this.fetchCollaborators()
-        } else {
-          this.clear()
+        } finally {
+          if (syncInFlightUid === firebaseUser.uid) {
+            syncInFlightUid = null
+            syncInFlightPromise = null
+          }
         }
+      })()
+
+      syncInFlightPromise = task
+      return task
+    },
+
+    initializeAuthListener() {
+      onAuthStateChanged(auth, async (firebaseUser) => {
+        if (!firebaseUser) {
+          this.clear()
+          return
+        }
+
+        this.applyFirebaseUserMeta(firebaseUser)
+
+        // メール未確認ユーザーは DB 同期やバックエンド呼び出しを行わず、確認待ち画面に留める
+        if (!firebaseUser.isAnonymous && !firebaseUser.emailVerified) {
+          this.user = null
+          this.collaborators = []
+          this.versionUpdated = false
+          return
+        }
+
+        await this.syncAuthenticatedUser(firebaseUser)
       })
     },
 
     /** 過去に関わったコラボレーター一覧を取得（過去の入力履歴もフォールバック統合） */
     async fetchCollaborators() {
-      if (!this.firebaseUser) return
+      if (!this.firebaseUser || this.isEmailUnverified) return
       try {
         const fetched = await selectCollaborators()
         const userMap = new Map<string, User>()
@@ -224,9 +423,17 @@ export const useUserStore = defineStore('user', {
 
     clear() {
       clearGoogleSheetsAccessTokenCache()
+      syncInFlightUid = null
+      syncInFlightPromise = null
       this.user = null
       this.firebaseUser = null
+      this.emailVerified = false
+      this.hasPasswordProvider = false
+      this.authDisplayName = ''
+      this.verificationEmailSending = false
+      this.verificationEmailFailed = false
       this.collaborators = []
+      this.versionUpdated = false
     },
 
     setSuppressProjectList(value: boolean) {
@@ -234,4 +441,3 @@ export const useUserStore = defineStore('user', {
     },
   },
 })
-

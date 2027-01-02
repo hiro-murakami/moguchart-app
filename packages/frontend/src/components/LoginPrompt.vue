@@ -1,9 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/useUserStore'
 import { useAlert } from '@/composables/useAlert'
+import AuthForm from '@/components/AuthForm.vue'
 
 const userStore = useUserStore()
 const alert = useAlert()
+const route = useRoute()
+
+const continueUrl = computed(() => {
+  return route.params.id ? window.location.href : window.location.origin
+})
 
 const handleSignInAnonymously = async () => {
   userStore.setSuppressProjectList(true)
@@ -19,22 +27,23 @@ const handleSignInAnonymously = async () => {
 <template>
   <v-container class="fill-height">
     <v-row align="center" justify="center" style="min-height: calc(100dvh - var(--app-bar-height, 54px) - 32px)">
-      <v-col cols="12" sm="8" md="4">
-        <v-card class="elevation-12">
+      <v-col cols="12" sm="8" md="5" lg="4">
+        <v-card class="elevation-12 mx-auto" max-width="460">
           <v-toolbar color="primary" dark>
-            <v-toolbar-title>Login Required</v-toolbar-title>
+            <v-toolbar-title>ログイン</v-toolbar-title>
           </v-toolbar>
-          <v-card-actions class="flex-column align-center py-8">
-            <v-btn class="text-none mb-2" color="white" min-width="220" variant="flat" @click="userStore.signIn">
-              <template v-slot:prepend>
-                <GoogleIcon />
-              </template>
-              Sign in with Google
-            </v-btn>
+
+          <v-card-text class="pa-6 pb-4">
+            <AuthForm :continue-url="continueUrl" />
+          </v-card-text>
+
+          <v-divider />
+
+          <v-card-actions class="flex-column align-center pa-4">
             <v-btn
+              block
               class="text-none"
               color="grey-darken-1"
-              min-width="220"
               variant="outlined"
               prepend-icon="mdi-account-outline"
               @click="handleSignInAnonymously"

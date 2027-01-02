@@ -18,6 +18,7 @@ const app: FirebaseApp = initializeApp(firebaseConfig)
 
 // Get instances
 const auth: Auth = getAuth(app)
+auth.languageCode = 'ja'
 const functions: Functions = getFunctions(app, 'asia-northeast1')
 const db: Firestore = getFirestore(app)
 const storage: FirebaseStorage = getStorage(app)
