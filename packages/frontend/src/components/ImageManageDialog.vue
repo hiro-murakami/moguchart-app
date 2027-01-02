@@ -15,14 +15,11 @@ const emit = defineEmits<{
   (e: 'save', imageUrls: string[], removedImageUrls: string[]): void
 }>()
 
-const isVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val),
-})
-
 // 画像リスト（作業用コピー）
 const imageUrls = ref<string[]>([])
 const uploading = ref(false)
+const cancelling = ref(false)
+const isBusy = computed(() => uploading.value || cancelling.value)
 const compressing = ref(false)
 const uploadProgress = ref(0)
 const errorMessage = ref('')
@@ -237,6 +234,7 @@ const uploadFiles = async (files: File[]) => {
  * function 宣言にすることで巻き上げ(hoisting)され、watch({ immediate: true }) から安全に参照できる。
  */
 async function handlePaste(event: ClipboardEvent) {
+  if (isBusy.value) return
   const items = event.clipboardData?.items
   if (!items) return
 
@@ -265,6 +263,7 @@ const removeImage = (index: number) => {
 }
 
 const handleSave = () => {
+  if (isBusy.value) return
   const nextImageUrls = [...imageUrls.value]
   const remainingSet = new Set(nextImageUrls)
   // Storage 削除は親側での DB 保存完了後に実行し、他タスクからの参照チェックを正しく行う
@@ -275,20 +274,37 @@ const handleSave = () => {
   newlyUploaded.value = []
 
   emit('save', nextImageUrls, removedImageUrls)
-  isVisible.value = false
+  emit('update:modelValue', false)
 }
 
 const handleCancel = async () => {
-  // 新規アップロードした画像を Storage から削除（元に戻す）
-  await deleteImagesFromStorage(newlyUploaded.value)
-  newlyUploaded.value = []
-  pendingDeletions.value = []
-  isVisible.value = false
+  if (isBusy.value) return
+  cancelling.value = true
+  try {
+    // 新規アップロードした画像を Storage から削除（元に戻す）
+    await deleteImagesFromStorage(newlyUploaded.value)
+    newlyUploaded.value = []
+    pendingDeletions.value = []
+    emit('update:modelValue', false)
+  } finally {
+    cancelling.value = false
+  }
+}
+
+const handleBeforeClose = (value: boolean) => {
+  if (!value) {
+    void handleCancel()
+  }
 }
 </script>
 
 <template>
-  <v-dialog v-model="isVisible" max-width="600" persistent @keydown.esc="handleCancel">
+  <v-dialog
+    :model-value="modelValue"
+    max-width="600"
+    :persistent="isBusy"
+    @update:model-value="handleBeforeClose"
+  >
     <v-card v-draggable-dialog :ripple="false" @click="pasteZoneRef?.focus()">
       <v-card-title class="d-flex align-center pa-8 pb-0">
         <v-icon class="mr-2">mdi-image-multiple</v-icon>
@@ -332,7 +348,7 @@ const handleCancel = async () => {
               color="error"
               variant="flat"
               class="delete-btn"
-              :disabled="uploading"
+              :disabled="isBusy"
               @click="removeImage(index)"
             />
           </div>
@@ -354,7 +370,7 @@ const handleCancel = async () => {
           browse-text="ファイルを選択"
           divider-text="または"
           icon="mdi-cloud-upload-outline"
-          :disabled="uploading"
+          :disabled="isBusy"
           hide-details
         />
 
@@ -367,8 +383,8 @@ const handleCancel = async () => {
 
       <v-card-actions class="pa-8 pt-0">
         <v-spacer />
-        <v-btn variant="text" :disabled="uploading" @click="handleCancel">キャンセル</v-btn>
-        <v-btn color="primary" variant="flat" :disabled="uploading" @click="handleSave">保存</v-btn>
+        <v-btn variant="text" :loading="cancelling" :disabled="isBusy" @click="handleCancel">キャンセル</v-btn>
+        <v-btn color="primary" variant="flat" :disabled="isBusy" @click="handleSave">保存</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
