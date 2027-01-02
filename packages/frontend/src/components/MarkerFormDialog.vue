@@ -157,13 +157,13 @@ const handleDelete = () => {
 
 <template>
   <v-dialog v-model="isOpen" max-width="500" :persistent="hasChanges" no-click-animation>
-    <v-card class="pa-2" v-draggable-dialog>
-      <v-card-title class="d-flex align-center">
+    <v-card v-draggable-dialog>
+      <v-card-title class="d-flex align-center pa-6 pb-2">
         <v-icon class="mr-2" :color="color">mdi-map-marker</v-icon>
         {{ isEditing ? 'マーカーの編集' : '新規マーカー' }}
       </v-card-title>
 
-      <v-card-text>
+      <v-card-text class="px-6 pt-3 pb-4">
         <v-text-field
           v-model="name"
           label="名前（任意）"
@@ -247,7 +247,7 @@ const handleDelete = () => {
         </v-text-field>
       </v-card-text>
 
-      <v-card-actions>
+      <v-card-actions class="px-6 pb-4 pt-0">
         <v-spacer />
         <v-btn variant="text" @click="handleCancel">キャンセル</v-btn>
         <v-btn

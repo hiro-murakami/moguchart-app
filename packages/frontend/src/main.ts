@@ -19,6 +19,7 @@ import '@/firebase'
 // Styles
 import 'unfonts.css'
 import '@/styles/common.scss'
+import '@/styles/draggable-dialog.scss'
 
 // OS Check
 if (/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)) {

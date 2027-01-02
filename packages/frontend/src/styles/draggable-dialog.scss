@@ -1,0 +1,182 @@
+/* ドラッグ可能ダイアログのアフォーダンスおよび操作フィードバック */
+
+.draggable-dialog-card {
+  position: relative;
+  transition: box-shadow 180ms ease;
+}
+
+.draggable-dialog-card--dragging {
+  box-shadow:
+    0 0 0 1.5px rgba(var(--v-theme-primary), 0.55),
+    0 18px 40px -6px rgba(0, 0, 0, 0.28),
+    0 6px 16px -4px rgba(0, 0, 0, 0.16) !important;
+}
+
+.v-theme--dark .draggable-dialog-card--dragging {
+  box-shadow:
+    0 0 0 1.5px rgba(var(--v-theme-primary), 0.72),
+    0 20px 44px -4px rgba(0, 0, 0, 0.58),
+    0 8px 18px -4px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* カード上端中央のドラッググリップ領域・ピルバー */
+.draggable-dialog-top-grip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 6px;
+  z-index: 4;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.draggable-dialog-pill {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: rgba(var(--v-theme-on-surface), 0.22);
+  transition:
+    width 160ms ease,
+    background-color 160ms ease,
+    opacity 160ms ease;
+  pointer-events: none;
+}
+
+.draggable-dialog-card--hovered .draggable-dialog-pill {
+  width: 44px;
+  background-color: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.draggable-dialog-card--dragging .draggable-dialog-top-grip {
+  cursor: grabbing;
+}
+
+.draggable-dialog-card--dragging .draggable-dialog-pill {
+  width: 44px;
+  background-color: rgb(var(--v-theme-primary));
+}
+
+/* ドラッグハンドル（v-card-title / v-toolbar） */
+.draggable-dialog-handle {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease;
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(var(--v-theme-on-surface), 0.065) 0%,
+      rgba(var(--v-theme-on-surface), 0.03) 72%,
+      rgba(var(--v-theme-on-surface), 0) 100%
+    );
+  }
+}
+
+.draggable-dialog-card--hovered .draggable-dialog-handle::before,
+.draggable-dialog-card--dragging .draggable-dialog-handle::before {
+  opacity: 1;
+}
+
+.draggable-dialog-card--dragging .draggable-dialog-handle {
+  cursor: grabbing;
+}
+
+/* タイトル左端の6点ドット（ホバー・ドラッグ時のみ表示） */
+.draggable-dialog-dots {
+  position: absolute;
+  left: var(--drag-dots-left, 4px);
+  top: var(--drag-dots-top, 50%);
+  transform: translateY(-50%) translateX(-2px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 8px;
+  height: 14px;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    color 160ms ease;
+  z-index: 2;
+
+  svg {
+    display: block;
+    width: 8px;
+    height: 14px;
+    fill: currentColor;
+  }
+}
+
+.draggable-dialog-card--hovered .draggable-dialog-dots {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.draggable-dialog-card--dragging .draggable-dialog-dots {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+  color: rgb(var(--v-theme-primary));
+}
+
+/* v-toolbar（LoginDialog 等の色付きヘッダー）向けバリエーション */
+.draggable-dialog-card--toolbar {
+  .draggable-dialog-pill {
+    background-color: rgba(255, 255, 255, 0.42);
+  }
+
+  &.draggable-dialog-card--hovered .draggable-dialog-pill {
+    width: 44px;
+    background-color: rgba(255, 255, 255, 0.82);
+  }
+
+  &.draggable-dialog-card--dragging .draggable-dialog-pill {
+    width: 44px;
+    background-color: rgba(255, 255, 255, 0.96);
+  }
+
+  .draggable-dialog-handle--toolbar::before {
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .draggable-dialog-dots {
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  &.draggable-dialog-card--dragging .draggable-dialog-dots {
+    color: rgba(255, 255, 255, 0.96);
+  }
+}
+
+/* ダブルクリックによる位置リセット時のアニメーション */
+.draggable-dialog-overlay--resetting {
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draggable-dialog-card,
+  .draggable-dialog-pill,
+  .draggable-dialog-dots,
+  .draggable-dialog-handle::before,
+  .draggable-dialog-overlay--resetting {
+    transition: none !important;
+  }
+}

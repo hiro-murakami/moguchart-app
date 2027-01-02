@@ -81,13 +81,13 @@ const handleDelete = () => {
 
 <template>
   <v-dialog v-model="isOpen" max-width="520" :persistent="hasChanges" no-click-animation>
-    <v-card class="pa-2" v-draggable-dialog>
-      <v-card-title class="d-flex align-center">
+    <v-card v-draggable-dialog>
+      <v-card-title class="d-flex align-center pa-6 pb-2">
         <v-icon class="mr-2" color="primary">mdi-vector-polyline-edit</v-icon>
         接続線の編集
       </v-card-title>
 
-      <v-card-text>
+      <v-card-text class="px-6 pt-3 pb-4">
         <!-- 先行タスク → 後続タスク の表示 -->
         <v-sheet
           rounded="lg"
@@ -161,7 +161,7 @@ const handleDelete = () => {
         </div>
       </v-card-text>
 
-      <v-card-actions>
+      <v-card-actions class="px-6 pb-4 pt-0">
         <v-btn color="error" variant="text" prepend-icon="mdi-delete" @click="handleDelete">
           削除
         </v-btn>
